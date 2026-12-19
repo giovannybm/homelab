@@ -1,0 +1,12 @@
+[Unit]
+Description=Emitir o renovar el certificado ACME de Argo CD
+Wants=network-online.target
+After=network-online.target k3s.service
+
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/homelab/acme.env
+StateDirectory=homelab-acme
+StateDirectoryMode=0700
+UMask=0077
+ExecStart=/usr/local/sbin/renew-argocd-cert

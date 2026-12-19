@@ -9,7 +9,7 @@ Clúster de un nodo: Orange Pi 3B (`orangepi3b`, ARM64), `10.0.0.10`, con K3s, T
 
 ## Acceso a Argo CD
 
-No hay Ingress ni puerto de Argo CD publicado. Abre el túnel desde tu equipo y mantenlo activo:
+Mientras no actives el acceso por LAN con [Let's Encrypt y Cloudflare DNS‑01](bootstrap/acme/README.md), abre el túnel desde tu equipo y mantenlo activo:
 
 ```bash
 ssh -i ~/.ssh/id_ed25519 -L 127.0.0.1:8443:127.0.0.1:8443 root@10.0.0.10 \

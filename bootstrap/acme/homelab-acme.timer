@@ -1,0 +1,10 @@
+[Unit]
+Description=Comprobar a diario si hay que renovar el certificado de Argo CD
+
+[Timer]
+OnCalendar=daily
+RandomizedDelaySec=1h
+Persistent=true
+
+[Install]
+WantedBy=timers.target
