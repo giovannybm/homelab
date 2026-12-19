@@ -24,4 +24,5 @@ key="$state/certificates/$cert_id.key"
 # Publica la cadena de lego incluso si todavía no tocaba renovar.
 /usr/local/bin/k3s kubectl -n argocd create secret tls argocd-server-tls \
   --cert="$cert" --key="$key" --dry-run=client -o yaml |
+  /usr/local/bin/k3s kubectl -n argocd label --local -f - app.kubernetes.io/part-of=argocd -o yaml |
   /usr/local/bin/k3s kubectl -n argocd apply --server-side --field-manager=homelab-acme -f -
