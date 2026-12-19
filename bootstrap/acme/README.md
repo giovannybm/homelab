@@ -14,12 +14,15 @@ Ejecuta `install-lego-arm64.sh` como `root` en el nodo. Descarga y verifica por 
 
 Como `root`, crea `/etc/homelab` con permisos `0700`, y estos dos archivos con permisos `0600`:
 
-`/etc/homelab/acme.env` (sustituye los valores de ejemplo):
+`/etc/homelab/acme.env` (sustituye el correo de ejemplo por el de la cuenta ACME):
 
 ```ini
-ACME_DOMAIN=argocd.lab.example.com
+ACME_DOMAIN=*.lab.giobadillo.dev
 ACME_EMAIL=admin@example.com
+ACME_STATE_DIR=/var/lib/homelab-acme/lego-wildcard
 ```
+
+Si ya emitiste el certificado, usa el mismo correo y directorio `--path` que usaste con lego. El script consulta resolvers públicos para verificar el TXT, independientemente de tu DNS local.
 
 `/etc/homelab/cloudflare.token`: contiene **solo el token**, en una línea, sin comillas ni prefijo. Si ya habías creado `cloudflare.ini` para Certbot, no lo uses con lego.
 
@@ -36,10 +39,10 @@ systemctl enable --now homelab-acme.timer
 
 El timer ejecuta `lego run` a diario. En lego 5, ese comando emite el primer certificado y luego lo renueva cuando corresponde, con el cálculo dinámico activado por defecto. El script actualiza el Secret `argocd-server-tls`; Argo CD detecta sus cambios sin reiniciar. No modifica el certificado de otros servicios de Traefik.
 
-Copia `argocd-ingress.yaml.example`, sustituye `argocd.lab.example.com` por el mismo nombre de `ACME_DOMAIN` y aplica el manifiesto con `k3s kubectl apply -f …`. Traefik reenvía el TLS a Argo CD sin terminarlo. Comprueba que el puerto `443` del nodo es accesible solo desde las redes previstas y que el router no lo reenvía desde Internet.
+Aplica `argocd-ingress.yaml` con `k3s kubectl apply -f …`. Traefik pasa la sesión TLS de `argocd.lab.giobadillo.dev` a Argo CD, que presenta el certificado wildcard. Comprueba que el puerto `443` del nodo es accesible solo desde las redes previstas y que el router no lo reenvía desde Internet.
 
-Para comprobar el certificado antes de configurar el DNS local, reemplaza el nombre en ambas partes del comando:
+Para comprobar el certificado antes de configurar el DNS local:
 
 ```bash
-curl --resolve argocd.lab.example.com:443:10.0.0.10 https://argocd.lab.example.com/healthz
+curl --resolve argocd.lab.giobadillo.dev:443:10.0.0.10 https://argocd.lab.giobadillo.dev/healthz
 ```
