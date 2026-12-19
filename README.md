@@ -32,14 +32,4 @@ ssh -i ~/.ssh/id_ed25519 root@10.0.0.10 \
 
 ## Conectar el repositorio
 
-1. Publica `main` en un repositorio Git de confianza, preferentemente privado.
-2. Si es privado, registra el remoto en Argo CD con una credencial de solo lectura que no esté en Git (por ejemplo, una deploy key dedicada, no la llave de acceso al servidor).
-3. Añade el primer servicio bajo `services/` y su `Application` bajo `apps/`. Restringe quién puede escribir en `main`: esas aplicaciones definen qué se despliega en el clúster.
-4. Copia la plantilla a un archivo local, sustituye `repoURL` por la URL registrada en Argo CD y aplícala:
-
-   ```bash
-   ssh -i ~/.ssh/id_ed25519 root@10.0.0.10 \
-     'k3s kubectl apply -f -' < /ruta/a/homelab-app.yaml
-   ```
-
-5. Sincroniza `homelab` manualmente y después la aplicación del servicio.
+Sigue la [activación de GitOps](bootstrap/gitops/README.md) para incorporar ZITADEL a Argo CD y descifrar sus secretos con SOPS. Una vez activada la aplicación raíz, los cambios enviados a `main` se sincronizan automáticamente. Restringe quién puede escribir en esa rama y añade las configuraciones de nuevos servicios bajo `services/` y sus aplicaciones bajo `apps/`.

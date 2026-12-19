@@ -1,0 +1,26 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: homelab-sops-cmp
+  namespace: argocd
+data:
+  plugin.yaml: |
+    apiVersion: argoproj.io/v1alpha1
+    kind: ConfigManagementPlugin
+    metadata:
+      name: homelab-sops
+    spec:
+      version: v1
+      discover:
+        fileName: credentials.sops.yaml
+      generate:
+        command: [/bin/sh, -ec]
+        args:
+          - |
+            test -f kustomization.yaml
+            test -f credentials.sops.yaml
+            kustomize build .
+            printf '\n---\n'
+            /custom-tools/sops decrypt credentials.sops.yaml
+      preserveFileMode: false
+      provideGitCreds: false

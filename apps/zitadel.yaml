@@ -1,0 +1,37 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: homelab-zitadel
+  namespace: argocd
+spec:
+  description: ZITADEL y su PostgreSQL en el namespace zitadel
+  sourceRepos:
+    - https://github.com/giovannybm/homelab.git
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: zitadel
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: zitadel
+  namespace: argocd
+spec:
+  project: homelab-zitadel
+  source:
+    repoURL: https://github.com/giovannybm/homelab.git
+    targetRevision: main
+    path: services/zitadel
+    plugin:
+      name: homelab-sops-v1
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: zitadel
+  syncPolicy:
+    automated:
+      enabled: true
+      selfHeal: true
+      prune: false
+    syncOptions:
+      - ServerSideApply=true
+      - FailOnSharedResource=true

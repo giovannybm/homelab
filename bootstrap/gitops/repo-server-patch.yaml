@@ -1,0 +1,63 @@
+spec:
+  template:
+    spec:
+      initContainers:
+        - name: install-sops
+          image: ghcr.io/getsops/sops:v3.13.3-alpine
+          command: [/bin/sh, -ec, 'cp /usr/local/bin/sops /custom-tools/sops; chmod 0555 /custom-tools/sops']
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - name: homelab-sops-tools
+              mountPath: /custom-tools
+      containers:
+        - name: homelab-sops
+          image: quay.io/argoproj/argocd:v3.6.7
+          command: [/var/run/argocd/argocd-cmp-server]
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 999
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+          env:
+            - name: SOPS_AGE_KEY_FILE
+              value: /run/homelab-sops/age.key
+          resources:
+            requests:
+              cpu: 25m
+              memory: 64Mi
+            limits:
+              memory: 256Mi
+          volumeMounts:
+            - name: var-files
+              mountPath: /var/run/argocd
+            - name: plugins
+              mountPath: /home/argocd/cmp-server/plugins
+            - name: homelab-sops-config
+              mountPath: /home/argocd/cmp-server/config/plugin.yaml
+              subPath: plugin.yaml
+              readOnly: true
+            - name: homelab-sops-tools
+              mountPath: /custom-tools
+              readOnly: true
+            - name: homelab-sops-identity
+              mountPath: /run/homelab-sops
+              readOnly: true
+            - name: homelab-sops-tmp
+              mountPath: /tmp
+      volumes:
+        - name: homelab-sops-config
+          configMap:
+            name: homelab-sops-cmp
+        - name: homelab-sops-tools
+          emptyDir: {}
+        - name: homelab-sops-identity
+          secret:
+            secretName: homelab-sops-age
+            defaultMode: 0444
+        - name: homelab-sops-tmp
+          emptyDir:
+            medium: Memory
