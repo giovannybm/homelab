@@ -26,3 +26,9 @@ key="$state/certificates/$cert_id.key"
   --cert="$cert" --key="$key" --dry-run=client -o yaml |
   /usr/local/bin/k3s kubectl -n argocd label --local -f - app.kubernetes.io/part-of=argocd -o yaml |
   /usr/local/bin/k3s kubectl -n argocd apply --server-side --field-manager=homelab-acme -f -
+
+if [[ ${ACME_ZITADEL_TLS:-false} == true ]]; then
+  /usr/local/bin/k3s kubectl -n zitadel create secret tls zitadel-ingress-tls \
+    --cert="$cert" --key="$key" --dry-run=client -o yaml |
+    /usr/local/bin/k3s kubectl -n zitadel apply --server-side --field-manager=homelab-acme -f -
+fi

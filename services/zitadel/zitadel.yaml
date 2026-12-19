@@ -1,0 +1,173 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: zitadel-bootstrap
+spec:
+  storageClassName: local-path
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 128Mi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: zitadel
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: zitadel
+  template:
+    metadata:
+      labels:
+        app: zitadel
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1001
+        runAsGroup: 1001
+        fsGroup: 1001
+        seccompProfile:
+          type: RuntimeDefault
+      volumes:
+        - name: bootstrap
+          persistentVolumeClaim:
+            claimName: zitadel-bootstrap
+      containers:
+        - name: api
+          image: ghcr.io/zitadel/zitadel:v4.22.1
+          args: [start-from-init, --masterkeyFromEnv]
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+          ports:
+            - name: api
+              containerPort: 8080
+          env:
+            - name: ZITADEL_PORT
+              value: '8080'
+            - name: ZITADEL_EXTERNALDOMAIN
+              value: zitadel.lab.giobadillo.dev
+            - name: ZITADEL_EXTERNALPORT
+              value: '443'
+            - name: ZITADEL_EXTERNALSECURE
+              value: 'true'
+            - name: ZITADEL_TLS_ENABLED
+              value: 'false'
+            - name: ZITADEL_DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: zitadel-credentials
+                  key: db-password
+            - name: ZITADEL_DATABASE_POSTGRES_DSN
+              value: postgresql://zitadel:$(ZITADEL_DB_PASSWORD)@postgres:5432/zitadel?sslmode=disable
+            - name: ZITADEL_MASTERKEY
+              valueFrom:
+                secretKeyRef:
+                  name: zitadel-credentials
+                  key: masterkey
+            - name: ZITADEL_FIRSTINSTANCE_ORG_NAME
+              value: Homelab
+            - name: ZITADEL_FIRSTINSTANCE_ORG_HUMAN_USERNAME
+              value: admin@zitadel.lab.giobadillo.dev
+            - name: ZITADEL_FIRSTINSTANCE_ORG_HUMAN_EMAIL_ADDRESS
+              value: admin@zitadel.lab.giobadillo.dev
+            - name: ZITADEL_FIRSTINSTANCE_ORG_HUMAN_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: zitadel-credentials
+                  key: admin-password
+            - name: ZITADEL_FIRSTINSTANCE_ORG_HUMAN_PASSWORDCHANGEREQUIRED
+              value: 'true'
+            - name: ZITADEL_FIRSTINSTANCE_LOGINCLIENTPATPATH
+              value: /zitadel/bootstrap/login-client.pat
+            - name: ZITADEL_FIRSTINSTANCE_ORG_LOGINCLIENT_MACHINE_USERNAME
+              value: login-client
+            - name: ZITADEL_FIRSTINSTANCE_ORG_LOGINCLIENT_MACHINE_NAME
+              value: Homelab Login UI
+            - name: ZITADEL_FIRSTINSTANCE_ORG_LOGINCLIENT_PAT_EXPIRATIONDATE
+              value: '2031-01-01T00:00:00Z'
+            - name: ZITADEL_DEFAULTINSTANCE_FEATURES_LOGINV2_REQUIRED
+              value: 'true'
+            - name: ZITADEL_DEFAULTINSTANCE_FEATURES_LOGINV2_BASEURI
+              value: https://zitadel.lab.giobadillo.dev/ui/v2/login/
+            - name: ZITADEL_OIDC_DEFAULTLOGINURLV2
+              value: https://zitadel.lab.giobadillo.dev/ui/v2/login/login?authRequest=
+            - name: ZITADEL_OIDC_DEFAULTLOGOUTURLV2
+              value: https://zitadel.lab.giobadillo.dev/ui/v2/login/logout?post_logout_redirect=
+            - name: ZITADEL_SAML_DEFAULTLOGINURLV2
+              value: https://zitadel.lab.giobadillo.dev/ui/v2/login/login?samlRequest=
+          resources:
+            requests:
+              cpu: 150m
+              memory: 256Mi
+            limits:
+              memory: 1Gi
+          readinessProbe:
+            exec:
+              command: [/app/zitadel, ready]
+            periodSeconds: 5
+            timeoutSeconds: 5
+          volumeMounts:
+            - name: bootstrap
+              mountPath: /zitadel/bootstrap
+        - name: login
+          image: ghcr.io/zitadel/zitadel-login:v4.22.1
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+          ports:
+            - name: login
+              containerPort: 3000
+          env:
+            - name: ZITADEL_API_URL
+              value: http://127.0.0.1:8080
+            - name: NEXT_PUBLIC_BASE_PATH
+              value: /ui/v2/login
+            - name: CUSTOM_REQUEST_HEADERS
+              value: Host:zitadel.lab.giobadillo.dev,X-Forwarded-Proto:https
+            - name: ZITADEL_SERVICE_USER_TOKEN_FILE
+              value: /zitadel/bootstrap/login-client.pat
+            - name: ZITADEL_SESSION_COOKIE_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: zitadel-credentials
+                  key: login-cookie-secret
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              memory: 512Mi
+          readinessProbe:
+            httpGet:
+              path: /ui/v2/login/ready
+              port: login
+            periodSeconds: 5
+            timeoutSeconds: 5
+          volumeMounts:
+            - name: bootstrap
+              mountPath: /zitadel/bootstrap
+              readOnly: true
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: zitadel
+spec:
+  selector:
+    app: zitadel
+  ports:
+    - name: api
+      port: 8080
+      targetPort: api
+    - name: login
+      port: 3000
+      targetPort: login

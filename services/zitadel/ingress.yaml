@@ -1,0 +1,22 @@
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: zitadel
+spec:
+  entryPoints: [websecure]
+  routes:
+    - match: Host(`zitadel.lab.giobadillo.dev`) && PathPrefix(`/ui/v2/login`)
+      kind: Rule
+      priority: 20
+      services:
+        - name: zitadel
+          port: 3000
+    - match: Host(`zitadel.lab.giobadillo.dev`)
+      kind: Rule
+      priority: 10
+      services:
+        - name: zitadel
+          port: 8080
+          scheme: h2c
+  tls:
+    secretName: zitadel-ingress-tls
