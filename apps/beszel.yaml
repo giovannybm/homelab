@@ -1,0 +1,37 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: homelab-beszel
+  namespace: argocd
+spec:
+  description: Hub de Beszel en el namespace beszel
+  sourceRepos:
+    - https://github.com/giovannybm/homelab.git
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: beszel
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: beszel
+  namespace: argocd
+spec:
+  project: homelab-beszel
+  source:
+    repoURL: https://github.com/giovannybm/homelab.git
+    targetRevision: main
+    path: services/beszel
+    plugin:
+      name: homelab-sops-v1
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: beszel
+  syncPolicy:
+    automated:
+      enabled: true
+      selfHeal: true
+      prune: false
+    syncOptions:
+      - ServerSideApply=true
+      - FailOnSharedResource=true

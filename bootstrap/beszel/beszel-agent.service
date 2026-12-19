@@ -1,0 +1,25 @@
+[Unit]
+Description=Beszel agent (host metrics)
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+DynamicUser=true
+StateDirectory=beszel-agent
+Environment=DISABLE_SSH=true
+Environment=DOCKER_IMAGE_CHECK=false
+EnvironmentFile=/etc/homelab/beszel-agent.env
+ExecStart=/usr/local/bin/beszel-agent
+Restart=on-failure
+RestartSec=5s
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=read-only
+ProtectClock=true
+ProtectHostname=true
+ProtectKernelLogs=true
+PrivateTmp=true
+RestrictSUIDSGID=true
+
+[Install]
+WantedBy=multi-user.target
