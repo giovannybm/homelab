@@ -3,7 +3,9 @@
 Clúster de un nodo: Orange Pi 3B (`orangepi3b`, ARM64), `10.0.0.10`, con K3s, Traefik y almacenamiento `local-path`. Usa imágenes compatibles con `linux/arm64`.
 
 - `bootstrap/install-argocd.sh`: instala la versión fijada de Argo CD en el K3s existente, sin reinstalar K3s.
-- `bootstrap/homelab-app.yaml.example`: plantilla para conectar el repositorio a Argo CD.
+- `bootstrap/homelab-app.yaml`: aplicación raíz que sincroniza los servicios desde Git.
+- `bootstrap/gitops/`: instalación del plugin SOPS para Argo CD.
+- `bootstrap/acme/`: certificados de Let’s Encrypt con lego y Cloudflare DNS-01.
 - `apps/`: aplicaciones de Argo CD, una por servicio.
 - `services/`: manifiestos, configuraciones de Kustomize o charts de cada servicio.
 

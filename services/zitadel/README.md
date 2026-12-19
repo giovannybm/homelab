@@ -8,7 +8,7 @@ Dos pods en K3s: un pod de ZITADEL (`api` y `login` v2 en el mismo pod) y uno de
 
 ## SOPS y despliegue
 
-`.sops.yaml` define el destinatario híbrido age (ML-KEM-768 + X25519). `credentials.sops.yaml` contiene solo credenciales cifradas; la clave privada está fuera de Git en `~/.config/sops/age/homelab-pq.txt`. Guarda una copia segura de esa clave fuera del equipo. El despliegue inicial se hizo con descifrado local. La [activación de GitOps](../../bootstrap/gitops/README.md) prepara Argo CD para adoptar el despliegue y descifrar SOPS desde el repositorio privado.
+`.sops.yaml` define el destinatario híbrido age (ML-KEM-768 + X25519). `credentials.sops.yaml` contiene solo credenciales cifradas; la clave privada está fuera de Git en `~/.config/sops/age/homelab-pq.txt`. Guarda una copia segura de esa clave fuera del equipo. El despliegue inicial se hizo con descifrado local. La [activación de GitOps](../../bootstrap/gitops/README.md) prepara Argo CD para adoptar el despliegue y descifrar SOPS desde el repositorio. La clave privada no se publica.
 
 Para leer la contraseña inicial en tu terminal, sin guardar una copia en disco:
 
