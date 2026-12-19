@@ -4,7 +4,7 @@ Let’s Encrypt valida el subdominio mediante un TXT en Cloudflare (DNS‑01). N
 
 ## Instalar en el nodo Debian
 
-Ejecuta `install-lego-arm64.sh` como `root` en el nodo. Descarga y verifica por SHA-256 el binario oficial de lego 4.35.2, con el [proveedor DNS de Cloudflare](https://go-acme.github.io/lego/dns/cloudflare/index.html) que no incluye el paquete de Debian probado. Copia estos archivos al nodo:
+Ejecuta `install-lego-arm64.sh` como `root` en el nodo. Descarga y verifica por SHA-256 el binario oficial de lego 5.10.3, con el [proveedor DNS de Cloudflare](https://go-acme.github.io/lego/dns/cloudflare/index.html) que no incluye el paquete de Debian probado. Copia estos archivos al nodo:
 
 | Archivo del repo | Destino | Permisos |
 | --- | --- | --- |
@@ -34,7 +34,7 @@ journalctl -u homelab-acme.service -n 30 --no-pager
 systemctl enable --now homelab-acme.timer
 ```
 
-La primera ejecución emite el certificado; después el timer ejecuta a diario `lego renew --dynamic`. El script actualiza el Secret `argocd-server-tls`; Argo CD detecta sus cambios sin reiniciar. No modifica el certificado de otros servicios de Traefik.
+El timer ejecuta `lego run` a diario. En lego 5, ese comando emite el primer certificado y luego lo renueva cuando corresponde, con el cálculo dinámico activado por defecto. El script actualiza el Secret `argocd-server-tls`; Argo CD detecta sus cambios sin reiniciar. No modifica el certificado de otros servicios de Traefik.
 
 Copia `argocd-ingress.yaml.example`, sustituye `argocd.lab.example.com` por el mismo nombre de `ACME_DOMAIN` y aplica el manifiesto con `k3s kubectl apply -f …`. Traefik reenvía el TLS a Argo CD sin terminarlo. Comprueba que el puerto `443` del nodo es accesible solo desde las redes previstas y que el router no lo reenvía desde Internet.
 

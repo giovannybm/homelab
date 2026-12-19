@@ -14,14 +14,8 @@ if [[ ! $domain =~ ^([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z0-9]([a-z0-9-]*[a-z0-9
 fi
 cert="$state/certificates/$domain.crt"
 key="$state/certificates/$domain.key"
-lego=(/usr/local/bin/lego --path "$state" --server https://acme-v02.api.letsencrypt.org/directory
-  --email "$ACME_EMAIL" --accept-tos --dns cloudflare --domains "$domain")
-
-if [[ -s $cert && -s $key ]]; then
-  "${lego[@]}" renew --dynamic
-else
-  "${lego[@]}" run
-fi
+/usr/local/bin/lego run --path "$state" --server https://acme-v02.api.letsencrypt.org/directory \
+  --email "$ACME_EMAIL" --accept-tos --dns cloudflare --domains "$domain"
 
 # Publica la cadena de lego incluso si todavía no tocaba renovar.
 /usr/local/bin/k3s kubectl -n argocd create secret tls argocd-server-tls \

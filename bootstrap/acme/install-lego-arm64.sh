@@ -6,9 +6,9 @@ set -euo pipefail
   exit 1
 }
 
-version=4.35.2
+version=5.10.3
 archive="lego_v${version}_linux_arm64.tar.gz"
-sha256=e1f153179098d27ce044aaaa168c0e323d50ae71b0f1a147aa8ae49ac6b14d89
+sha256=0332bfe7917da3799c1d0e0cba9e4720bdcb757cd7bd2d25495580079be42999
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 cd "$tmp"
