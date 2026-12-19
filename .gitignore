@@ -1,0 +1,11 @@
+.DS_Store
+.env
+.env.*
+!.env.example
+.ssh/
+kubeconfig*
+*.kubeconfig
+*.key
+*.pem
+*.secret.yaml
+*.secret.yml
