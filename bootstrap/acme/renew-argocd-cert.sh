@@ -27,8 +27,19 @@ key="$state/certificates/$cert_id.key"
   /usr/local/bin/k3s kubectl -n argocd label --local -f - app.kubernetes.io/part-of=argocd -o yaml |
   /usr/local/bin/k3s kubectl -n argocd apply --server-side --field-manager=homelab-acme -f -
 
-if [[ ${ACME_ZITADEL_TLS:-false} == true ]]; then
-  /usr/local/bin/k3s kubectl -n zitadel create secret tls zitadel-ingress-tls \
-    --cert="$cert" --key="$key" --dry-run=client -o yaml |
-    /usr/local/bin/k3s kubectl -n zitadel apply --server-side --field-manager=homelab-acme -f -
+extra_targets=${ACME_TLS_TARGETS:-}
+if [[ -z $extra_targets && ${ACME_ZITADEL_TLS:-false} == true ]]; then
+  extra_targets=zitadel/zitadel-ingress-tls
 fi
+read -r -a targets <<< "$extra_targets"
+for target in "${targets[@]}"; do
+  if [[ ! $target =~ ^[a-z0-9][a-z0-9-]*/[a-z0-9][a-z0-9.-]*$ ]]; then
+    echo "Destino TLS inválido (se espera namespace/secret): $target" >&2
+    exit 1
+  fi
+  namespace=${target%/*}
+  secret=${target#*/}
+  /usr/local/bin/k3s kubectl -n "$namespace" create secret tls "$secret" \
+    --cert="$cert" --key="$key" --dry-run=client -o yaml |
+    /usr/local/bin/k3s kubectl -n "$namespace" apply --server-side --field-manager=homelab-acme -f -
+done

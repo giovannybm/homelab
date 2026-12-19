@@ -20,6 +20,7 @@ Como `root`, crea `/etc/homelab` con permisos `0700`, y estos dos archivos con p
 ACME_DOMAIN=*.lab.giobadillo.dev
 ACME_EMAIL=admin@example.com
 ACME_STATE_DIR=/var/lib/homelab-acme/lego-wildcard
+ACME_TLS_TARGETS="zitadel/zitadel-ingress-tls n8n/n8n-ingress-tls"
 ```
 
 Si ya emitiste el certificado, usa el mismo correo y directorio `--path` que usaste con lego. El script consulta resolvers públicos para verificar el TXT, independientemente de tu DNS local.
@@ -37,7 +38,7 @@ journalctl -u homelab-acme.service -n 30 --no-pager
 systemctl enable --now homelab-acme.timer
 ```
 
-El timer ejecuta `lego run` a diario. En lego 5, ese comando emite el primer certificado y luego lo renueva cuando corresponde, con el cálculo dinámico activado por defecto. El script actualiza el Secret `argocd-server-tls`; Argo CD detecta sus cambios sin reiniciar. No modifica el certificado de otros servicios de Traefik.
+El timer ejecuta `lego run` a diario. En lego 5, ese comando emite el primer certificado y luego lo renueva cuando corresponde, con el cálculo dinámico activado por defecto. El script actualiza el Secret `argocd-server-tls`; Argo CD detecta sus cambios sin reiniciar. Además publica el wildcard en los Secrets `namespace/nombre` listados en `ACME_TLS_TARGETS`, siempre que esos namespaces ya existan.
 
 Aplica `argocd-ingress.yaml` con `k3s kubectl apply -f …`. Traefik pasa la sesión TLS de `argocd.lab.giobadillo.dev` a Argo CD, que presenta el certificado wildcard. Comprueba que el puerto `443` del nodo es accesible solo desde las redes previstas y que el router no lo reenvía desde Internet.
 

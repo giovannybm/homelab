@@ -27,6 +27,6 @@ SOPS_AGE_KEY_FILE="$HOME/.config/sops/age/homelab-pq.txt" \
     'k3s kubectl apply --server-side --field-manager=homelab-sops -f -'
 ```
 
-Aplica luego `k3s kubectl apply --server-side -k services/zitadel` desde una copia de los manifiestos en el nodo (o con un `kubectl` autorizado desde tu equipo). Para publicar el certificado, configura `ACME_ZITADEL_TLS=true` en `/etc/homelab/acme.env` y ejecuta `systemctl start homelab-acme.service`.
+Aplica luego `k3s kubectl apply --server-side -k services/zitadel` desde una copia de los manifiestos en el nodo (o con un `kubectl` autorizado desde tu equipo). Para publicar el certificado, incluye `zitadel/zitadel-ingress-tls` en `ACME_TLS_TARGETS` de `/etc/homelab/acme.env` y ejecuta `systemctl start homelab-acme.service`.
 
 Haz copias de la base de datos y del volumen de bootstrap. Conserva el `masterkey`: ZITADEL lo necesita para descifrar sus datos. Cambiar la contraseña de la DB en SOPS no cambia la contraseña ya inicializada en PostgreSQL; debe rotarse de forma coordinada.
