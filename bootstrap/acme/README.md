@@ -4,7 +4,7 @@ Let’s Encrypt valida el subdominio mediante un TXT en Cloudflare (DNS‑01). N
 
 ## Instalar en el nodo Debian
 
-Instala `certbot` y `python3-certbot-dns-cloudflare` con APT. Copia estos archivos al nodo:
+Ejecuta `install-lego-arm64.sh` como `root` en el nodo. Descarga y verifica por SHA-256 el binario oficial de lego 4.35.2, con el [proveedor DNS de Cloudflare](https://go-acme.github.io/lego/dns/cloudflare/index.html) que no incluye el paquete de Debian probado. Copia estos archivos al nodo:
 
 | Archivo del repo | Destino | Permisos |
 | --- | --- | --- |
@@ -21,13 +21,9 @@ ACME_DOMAIN=argocd.lab.example.com
 ACME_EMAIL=admin@example.com
 ```
 
-`/etc/homelab/cloudflare.ini`:
+`/etc/homelab/cloudflare.token`: contiene **solo el token**, en una línea, sin comillas ni prefijo. Si ya habías creado `cloudflare.ini` para Certbot, no lo uses con lego.
 
-```ini
-dns_cloudflare_api_token = TOKEN
-```
-
-Crea un token de Cloudflare con `Zone / DNS / Edit`, limitado a la zona del dominio. No uses la API key global ni guardes el token en Git o en el historial de la terminal.
+Crea un token de Cloudflare con `Zone / Zone / Read` y `Zone / DNS / Edit`, ambos limitados a la zona del dominio. Systemd entrega el archivo del token a lego mediante `CF_DNS_API_TOKEN_FILE`. No uses la API key global ni guardes el token en Git o en el historial de la terminal.
 
 ## Emitir, renovar y publicar en la LAN
 
@@ -38,7 +34,7 @@ journalctl -u homelab-acme.service -n 30 --no-pager
 systemctl enable --now homelab-acme.timer
 ```
 
-El timer comprueba a diario si toca renovar. El script actualiza el Secret `argocd-server-tls`; Argo CD detecta sus cambios sin reiniciar. No modifica el certificado de otros servicios de Traefik.
+La primera ejecución emite el certificado; después el timer ejecuta a diario `lego renew --dynamic`. El script actualiza el Secret `argocd-server-tls`; Argo CD detecta sus cambios sin reiniciar. No modifica el certificado de otros servicios de Traefik.
 
 Copia `argocd-ingress.yaml.example`, sustituye `argocd.lab.example.com` por el mismo nombre de `ACME_DOMAIN` y aplica el manifiesto con `k3s kubectl apply -f …`. Traefik reenvía el TLS a Argo CD sin terminarlo. Comprueba que el puerto `443` del nodo es accesible solo desde las redes previstas y que el router no lo reenvía desde Internet.
 

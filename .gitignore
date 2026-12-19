@@ -4,6 +4,7 @@
 !.env.example
 acme.env
 cloudflare.ini
+cloudflare.token
 .ssh/
 kubeconfig*
 *.kubeconfig
