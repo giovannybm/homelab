@@ -97,6 +97,8 @@ spec:
               value: POSTGRES
             - name: AP_POSTGRES_HOST
               value: '127.0.0.1'
+            - name: AP_POSTGRES_PORT
+              value: '5432'
             - name: AP_POSTGRES_DATABASE
               value: activepieces
             - name: AP_POSTGRES_USERNAME
