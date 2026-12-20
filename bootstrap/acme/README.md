@@ -40,7 +40,7 @@ systemctl enable --now homelab-acme.timer
 
 El timer ejecuta `lego run` a diario. En lego 5, ese comando emite el primer certificado y luego lo renueva cuando corresponde, con el cálculo dinámico activado por defecto. El script actualiza el Secret `argocd-server-tls`; Argo CD detecta sus cambios sin reiniciar. Además publica el wildcard en los Secrets `namespace/nombre` listados en `ACME_TLS_TARGETS`, siempre que esos namespaces ya existan.
 
-Aplica `argocd-ingress.yaml` con `k3s kubectl apply -f …`. Traefik pasa la sesión TLS de `argocd.lab.giobadillo.dev` a Argo CD, que presenta el certificado wildcard. Comprueba que el puerto `443` del nodo es accesible solo desde las redes previstas y que el router no lo reenvía desde Internet.
+Aplica `argocd-ingress.yaml` con `k3s kubectl apply -f …`. Traefik presenta el wildcard al navegador y vuelve a cifrar el tráfico hacia Argo CD, verificando su certificado con `ServersTransport`. Esto permite que los navegadores compartan una conexión HTTP/2 entre subdominios del wildcard sin recibir un 404 para Argo CD. Si migras desde la configuración anterior, elimina `IngressRouteTCP/argocd` en el namespace `argocd` después de aplicar el manifiesto. Comprueba que el puerto `443` del nodo es accesible solo desde las redes previstas y que el router no lo reenvía desde Internet.
 
 Para comprobar el certificado antes de configurar el DNS local:
 
