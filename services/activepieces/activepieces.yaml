@@ -59,7 +59,9 @@ spec:
             - name: AP_DB_TYPE
               value: PGLITE
             - name: AP_REDIS_TYPE
-              value: MEMORY
+              value: STANDALONE
+            - name: AP_REDIS_URL
+              value: redis://127.0.0.1:6379
             - name: AP_EXECUTION_MODE
               value: SANDBOX_CODE_ONLY
             - name: AP_WORKER_CONCURRENCY
@@ -105,15 +107,29 @@ spec:
               mountPath: /var/lib/activepieces
             - name: worker-cache
               mountPath: /usr/src/app/cache
-            - name: redis-binaries
-              mountPath: /usr/src/app/redis-binaries
+        - name: redis
+          image: docker.io/library/redis:7.4-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
+          args: [redis-server, --bind, '127.0.0.1', --save, '', --appendonly, 'no']
+          workingDir: /tmp
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+          readinessProbe:
+            exec:
+              command: [redis-cli, ping]
+            periodSeconds: 5
+          resources:
+            requests:
+              cpu: 25m
+              memory: 32Mi
+            limits:
+              memory: 256Mi
       volumes:
         - name: data
           persistentVolumeClaim:
             claimName: activepieces-data
         - name: worker-cache
-          emptyDir: {}
-        - name: redis-binaries
           emptyDir: {}
 ---
 apiVersion: v1

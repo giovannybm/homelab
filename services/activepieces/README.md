@@ -1,6 +1,6 @@
 # Activepieces
 
-[Activepieces en la LAN](https://activepieces.lab.giobadillo.dev/) · edición Community · una réplica con PGLite persistente en el PVC `activepieces-data` y cola en memoria. No requiere un PostgreSQL ni un Redis aparte. La cola no se conserva tras un reinicio.
+[Activepieces en la LAN](https://activepieces.lab.giobadillo.dev/) · edición Community · una réplica con PGLite persistente en el PVC `activepieces-data` y una cola Redis en el mismo pod, accesible solo por loopback. No requiere servicios de base de datos aparte. La cola no se conserva tras un reinicio.
 
 - Argo CD sincroniza `apps/activepieces.yaml` y `services/activepieces/` desde `main`. El Secret contiene `AP_ENCRYPTION_KEY` y `AP_JWT_SECRET`, cifrados con SOPS + age poscuántico.
 - El administrador local es `admin@activepieces.lab.giobadillo.dev`. La contraseña inicial está solo en el equipo de administración, en `~/.config/homelab/activepieces-admin-password` (permisos `0600`). El SSO nativo de Activepieces requiere Enterprise; no se habilitó ZITADEL para esta instalación.
