@@ -1,0 +1,121 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: activepieces-data
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
+spec:
+  storageClassName: local-path
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 5Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: activepieces
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: activepieces
+  template:
+    metadata:
+      labels:
+        app: activepieces
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      terminationGracePeriodSeconds: 60
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: activepieces
+          image: docker.io/activepieces/activepieces:0.95.0@sha256:bd0e6e935689f8a644a912db9511c2d71b944d90a15e128b1eff7535eb1adf39
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            - name: AP_PORT
+              value: '8080'
+            - name: AP_FRONTEND_URL
+              value: https://activepieces.lab.giobadillo.dev
+            - name: AP_CONFIG_PATH
+              value: /var/lib/activepieces
+            - name: HOME
+              value: /var/lib/activepieces
+            - name: AP_DB_TYPE
+              value: PGLITE
+            - name: AP_REDIS_TYPE
+              value: MEMORY
+            - name: AP_EXECUTION_MODE
+              value: SANDBOX_CODE_ONLY
+            - name: AP_WORKER_CONCURRENCY
+              value: '1'
+            - name: AP_ALLOW_OPEN_SIGN_UP
+              value: 'false'
+            - name: AP_TELEMETRY_ENABLED
+              value: 'false'
+            - name: AP_ENCRYPTION_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: activepieces-credentials
+                  key: encryption-key
+            - name: AP_JWT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: activepieces-credentials
+                  key: jwt-secret
+          startupProbe:
+            httpGet:
+              path: /api/v1/health
+              port: http
+            periodSeconds: 5
+            failureThreshold: 60
+          readinessProbe:
+            httpGet:
+              path: /api/v1/health
+              port: http
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /api/v1/health
+              port: http
+            periodSeconds: 15
+          resources:
+            requests:
+              cpu: 200m
+              memory: 512Mi
+            limits:
+              memory: 2Gi
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/activepieces
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: activepieces-data
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: activepieces
+spec:
+  selector:
+    app: activepieces
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
