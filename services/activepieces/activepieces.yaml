@@ -103,10 +103,14 @@ spec:
           volumeMounts:
             - name: data
               mountPath: /var/lib/activepieces
+            - name: worker-cache
+              mountPath: /usr/src/app/cache
       volumes:
         - name: data
           persistentVolumeClaim:
             claimName: activepieces-data
+        - name: worker-cache
+          emptyDir: {}
 ---
 apiVersion: v1
 kind: Service
