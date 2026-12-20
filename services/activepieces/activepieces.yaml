@@ -105,11 +105,15 @@ spec:
               mountPath: /var/lib/activepieces
             - name: worker-cache
               mountPath: /usr/src/app/cache
+            - name: redis-binaries
+              mountPath: /usr/src/app/redis-binaries
       volumes:
         - name: data
           persistentVolumeClaim:
             claimName: activepieces-data
         - name: worker-cache
+          emptyDir: {}
+        - name: redis-binaries
           emptyDir: {}
 ---
 apiVersion: v1
