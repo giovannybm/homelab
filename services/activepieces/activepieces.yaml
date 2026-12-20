@@ -37,6 +37,43 @@ spec:
         fsGroup: 1000
         seccompProfile:
           type: RuntimeDefault
+      initContainers:
+        - name: postgres
+          restartPolicy: Always
+          image: docker.io/pgvector/pgvector:0.8.2-pg17-bookworm@sha256:feb68f4f15446397d8cac7f4fe48fe4586de83160d1fc48b46283312d1a33966
+          args: [postgres, -c, 'listen_addresses=127.0.0.1']
+          securityContext:
+            runAsUser: 999
+            runAsGroup: 999
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+          env:
+            - name: PGDATA
+              value: /var/lib/postgresql/data/postgres
+            - name: POSTGRES_USER
+              value: activepieces
+            - name: POSTGRES_DB
+              value: activepieces
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: activepieces-credentials
+                  key: postgres-password
+          startupProbe:
+            exec:
+              command: [pg_isready, -h, '127.0.0.1', -U, activepieces, -d, activepieces]
+            periodSeconds: 5
+            failureThreshold: 60
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              memory: 512Mi
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/postgresql/data
       containers:
         - name: activepieces
           image: docker.io/activepieces/activepieces:0.95.0@sha256:bd0e6e935689f8a644a912db9511c2d71b944d90a15e128b1eff7535eb1adf39
@@ -57,7 +94,18 @@ spec:
             - name: HOME
               value: /var/lib/activepieces
             - name: AP_DB_TYPE
-              value: PGLITE
+              value: POSTGRES
+            - name: AP_POSTGRES_HOST
+              value: '127.0.0.1'
+            - name: AP_POSTGRES_DATABASE
+              value: activepieces
+            - name: AP_POSTGRES_USERNAME
+              value: activepieces
+            - name: AP_POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: activepieces-credentials
+                  key: postgres-password
             - name: AP_REDIS_TYPE
               value: STANDALONE
             - name: AP_REDIS_URL
