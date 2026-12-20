@@ -3,3 +3,4 @@ kind: Kustomization
 namespace: activepieces
 resources:
   - activepieces.yaml
+  - ingress.yaml

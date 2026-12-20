@@ -1,0 +1,14 @@
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: activepieces
+spec:
+  entryPoints: [websecure]
+  routes:
+    - match: Host(`activepieces.lab.giobadillo.dev`)
+      kind: Rule
+      services:
+        - name: activepieces
+          port: 8080
+  tls:
+    secretName: activepieces-ingress-tls
