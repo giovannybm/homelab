@@ -1,0 +1,9 @@
+data:
+  url: https://argocd.lab.giobadillo.dev
+  oidc.config: |
+    name: ZITADEL
+    issuer: https://zitadel.lab.giobadillo.dev
+    clientID: '405283786658414628'
+    clientSecret: $argocd-oidc-zitadel:clientSecret
+    requestedScopes: [openid, profile, email]
+    enablePKCEAuthentication: true

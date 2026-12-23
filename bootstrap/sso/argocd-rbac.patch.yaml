@@ -1,0 +1,4 @@
+data:
+  policy.default: role:authenticated
+  policy.csv: |
+    g, 405283777548386340, role:admin

@@ -56,6 +56,10 @@ spec:
               value: https://zitadel.lab.giobadillo.dev/oidc/v1/userinfo
             - name: GF_AUTH_GENERIC_OAUTH_USE_PKCE
               value: 'true'
+            - name: GF_AUTH_GENERIC_OAUTH_VALIDATE_ID_TOKEN
+              value: 'true'
+            - name: GF_AUTH_GENERIC_OAUTH_JWK_SET_URL
+              value: https://zitadel.lab.giobadillo.dev/oauth/v2/keys
             - name: GF_AUTH_GENERIC_OAUTH_ROLE_ATTRIBUTE_PATH
               value: "sub == '405283777548386340' && 'GrafanaAdmin'"
             - name: GF_AUTH_GENERIC_OAUTH_ROLE_ATTRIBUTE_STRICT

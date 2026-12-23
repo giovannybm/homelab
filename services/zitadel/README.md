@@ -3,14 +3,16 @@
 Dos pods en K3s: un pod de ZITADEL (`api` y `login` v2 en el mismo pod) y uno de PostgreSQL 17. El disco de PostgreSQL y el token interno de Login V2 viven en PVC `local-path`. No hay alta disponibilidad, y una actualización de ZITADEL reinicia su único pod.
 
 - Consola: <https://zitadel.lab.giobadillo.dev/ui/console/>.
-- Usuario inicial: `admin@zitadel.lab.giobadillo.dev`. ZITADEL pide cambiar la contraseña inicial en el primer acceso.
+- Cuenta principal: `giovanny@lab.giobadillo.dev`. La contraseña aleatoria está en `~/.config/homelab/zitadel-giovanny-password` en el equipo de administración (`0600`).
+- Acceso de emergencia: `admin@zitadel.lab.giobadillo.dev`. La contraseña ya se rotó y está en `~/.config/homelab/zitadel-recovery-password` (`0600`).
+- Integraciones OIDC: [SSO del homelab](../../bootstrap/sso/README.md).
 - DNS: agrega `zitadel.lab.giobadillo.dev → 10.0.0.10` en el DNS de la LAN o en `/etc/hosts`. Traefik usa el wildcard de Let’s Encrypt que renueva `homelab-acme.timer`. La base de datos no se publica en Traefik.
 
 ## SOPS y despliegue
 
 `.sops.yaml` define el destinatario híbrido age (ML-KEM-768 + X25519). `credentials.sops.yaml` contiene solo credenciales cifradas; la clave privada está fuera de Git en `~/.config/sops/age/homelab-pq.txt`. Guarda una copia segura de esa clave fuera del equipo. El despliegue inicial se hizo con descifrado local. La [activación de GitOps](../../bootstrap/gitops/README.md) prepara Argo CD para adoptar el despliegue y descifrar SOPS desde el repositorio. La clave privada no se publica.
 
-Para leer la contraseña inicial en tu terminal, sin guardar una copia en disco:
+Solo para una instalación nueva sin restaurar la DB, la contraseña de bootstrap se puede leer así. No es la contraseña de emergencia vigente:
 
 ```bash
 SOPS_AGE_KEY_FILE="$HOME/.config/sops/age/homelab-pq.txt" \
