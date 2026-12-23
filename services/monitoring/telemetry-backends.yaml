@@ -51,6 +51,8 @@ spec:
   template:
     metadata:
       labels: {app: telemetry-prometheus}
+      annotations:
+        homelab.giobadillo.dev/config-revision: kube-state-v1
     spec:
       serviceAccountName: telemetry-prometheus
       enableServiceLinks: false

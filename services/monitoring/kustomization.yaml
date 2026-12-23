@@ -11,3 +11,9 @@ resources:
   - telemetry-agent.yaml
   - telemetry-network.yaml
   - telemetry-grafana.yaml
+  - telemetry-kube-state.yaml
+configMapGenerator:
+  - name: telemetry-detail-dashboards
+    files:
+      - dashboards/nodes.json
+      - dashboards/pods.json

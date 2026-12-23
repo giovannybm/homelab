@@ -9,7 +9,12 @@ data:
     prometheus.exporter.unix "node" {
       procfs_path = "/host/proc"
       sysfs_path = "/host/sys"
-      disable_collectors = ["filesystem", "netdev", "netstat", "sockstat", "textfile", "pressure", "vmstat"]
+      // netdev uses the pod network namespace. The textfile collector below
+      // supplies host counters instead, via the read-only host sysfs mount.
+      disable_collectors = ["filesystem", "netdev", "netstat", "sockstat"]
+      textfile {
+        directory = "/var/run/host-metrics"
+      }
     }
 
     discovery.relabel "node" {
@@ -89,6 +94,42 @@ data:
         url = "http://loki.monitoring.svc:3100/loki/api/v1/push"
       }
     }
+  host-metrics.sh: |
+    #!/bin/sh
+    set -eu
+    dir=/var/run/host-metrics
+    while :; do
+      tmp=$(mktemp "$dir/.host.XXXXXX")
+      {
+        for field in rx_bytes tx_bytes rx_dropped tx_dropped rx_errors tx_errors; do
+          case "$field" in
+            rx_*) direction=receive ;;
+            tx_*) direction=transmit ;;
+          esac
+          metric=homelab_node_network_${direction}_${field#*_}_total
+          printf '# TYPE %s counter\n' "$metric"
+          for nic in /host/sys/class/net/*; do
+            name=${nic##*/}
+            case "$name" in
+              lo|veth*|cali*|lxc*|cilium*|[!A-Za-z0-9_]*|*[!A-Za-z0-9_.:-]*) continue ;;
+            esac
+            value=$(cat "$nic/statistics/$field" 2>/dev/null) || continue
+            case "$value" in ''|*[!0-9]*) continue ;; esac
+            printf '%s{device="%s"} %s\n' "$metric" "$name" "$value"
+          done
+        done
+        # Sample only a path we already mount, not the entire host root.
+        df -Pk /host/agent-data | awk 'NR==2 && $2 ~ /^[0-9]+$/ && $4 ~ /^[0-9]+$/ {
+          print "# TYPE homelab_node_disk_size_bytes gauge"
+          printf "homelab_node_disk_size_bytes{path=\"/var/lib/homelab-alloy\"} %.0f\n", $2*1024
+          print "# TYPE homelab_node_disk_available_bytes gauge"
+          printf "homelab_node_disk_available_bytes{path=\"/var/lib/homelab-alloy\"} %.0f\n", $4*1024
+        }'
+      } > "$tmp"
+      chmod 0644 "$tmp"
+      mv -f "$tmp" "$dir/host.prom"
+      sleep 15
+    done
 ---
 apiVersion: apps/v1
 kind: DaemonSet
@@ -100,6 +141,8 @@ spec:
   template:
     metadata:
       labels: {app: telemetry-alloy}
+      annotations:
+        homelab.giobadillo.dev/config-revision: host-metrics-v1
     spec:
       automountServiceAccountToken: false
       enableServiceLinks: false
@@ -141,7 +184,26 @@ spec:
             - {name: journal, mountPath: /var/log/journal, readOnly: true}
             - {name: runtime-journal, mountPath: /run/log/journal, readOnly: true}
             - {name: machine-id, mountPath: /etc/machine-id, readOnly: true}
+            - {name: host-metrics, mountPath: /var/run/host-metrics, readOnly: true}
+        - name: host-metrics
+          image: docker.io/library/busybox:1.37.0@sha256:5b0da975d434fb4475a57a353c505122dffbe8b066b7414a3a4391e20bc41028
+          command: [/bin/sh, /etc/alloy/host-metrics.sh]
+          securityContext:
+            runAsUser: 0
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          resources:
+            requests: {cpu: 10m, memory: 8Mi}
+            limits: {memory: 32Mi}
+          volumeMounts:
+            - {name: config, mountPath: /etc/alloy, readOnly: true}
+            - {name: sys, mountPath: /host/sys, readOnly: true}
+            - {name: state, mountPath: /host/agent-data, readOnly: true}
+            - {name: host-metrics, mountPath: /var/run/host-metrics}
       volumes:
+        - name: host-metrics
+          emptyDir: {medium: Memory, sizeLimit: 2Mi}
         - name: config
           configMap: {name: telemetry-alloy}
         - name: state
