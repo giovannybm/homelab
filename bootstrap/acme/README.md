@@ -20,7 +20,7 @@ Como `root`, crea `/etc/homelab` con permisos `0700`, y estos dos archivos con p
 ACME_DOMAIN=*.lab.giobadillo.dev
 ACME_EMAIL=admin@example.com
 ACME_STATE_DIR=/var/lib/homelab-acme/lego-wildcard
-ACME_TLS_TARGETS="zitadel/zitadel-ingress-tls beszel/beszel-ingress-tls activepieces/activepieces-ingress-tls monitoring/grafana-ingress-tls"
+ACME_TLS_TARGETS="zitadel/zitadel-ingress-tls monitoring/grafana-ingress-tls"
 ```
 
 Si ya emitiste el certificado, usa el mismo correo y directorio `--path` que usaste con lego. El script consulta resolvers públicos para verificar el TXT, independientemente de tu DNS local.
