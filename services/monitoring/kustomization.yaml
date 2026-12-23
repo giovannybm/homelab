@@ -5,3 +5,8 @@ resources:
   - postgres.yaml
   - grafana.yaml
   - ingress.yaml
+  - telemetry-storage.yaml
+  - telemetry-backends.yaml
+  - telemetry-agent.yaml
+  - telemetry-network.yaml
+  - telemetry-grafana.yaml

@@ -127,7 +127,28 @@ spec:
           volumeMounts:
             - name: grafana-local-data
               mountPath: /var/lib/grafana
+            - name: telemetry-provisioning
+              mountPath: /etc/grafana/provisioning/datasources
+              readOnly: true
+            - name: telemetry-dashboard-provider
+              mountPath: /etc/grafana/provisioning/dashboards
+              readOnly: true
+            - name: telemetry-dashboards
+              mountPath: /etc/grafana/homelab-dashboards
+              readOnly: true
       volumes:
+        - name: telemetry-provisioning
+          configMap:
+            name: telemetry-grafana
+            items: [{key: datasources.yaml, path: datasources.yaml}]
+        - name: telemetry-dashboard-provider
+          configMap:
+            name: telemetry-grafana
+            items: [{key: dashboards.yaml, path: dashboards.yaml}]
+        - name: telemetry-dashboards
+          configMap:
+            name: telemetry-grafana
+            items: [{key: kubernetes.json, path: kubernetes.json}]
         - name: grafana-local-data
           emptyDir: {}
 ---

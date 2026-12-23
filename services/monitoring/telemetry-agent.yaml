@@ -1,0 +1,160 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: telemetry-alloy
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+data:
+  config.alloy: |
+    prometheus.exporter.unix "node" {
+      procfs_path = "/host/proc"
+      sysfs_path = "/host/sys"
+      disable_collectors = ["filesystem", "netdev", "netstat", "sockstat", "textfile", "pressure", "vmstat"]
+    }
+
+    discovery.relabel "node" {
+      targets = prometheus.exporter.unix.node.targets
+      rule {
+        target_label = "instance"
+        replacement = sys.env("NODE_NAME")
+      }
+      rule {
+        target_label = "node"
+        replacement = sys.env("NODE_NAME")
+      }
+    }
+
+    prometheus.scrape "node" {
+      targets = discovery.relabel.node.output
+      job_name = "node"
+      scrape_interval = "30s"
+      forward_to = [prometheus.remote_write.local.receiver]
+    }
+
+    prometheus.remote_write "local" {
+      endpoint {
+        url = "http://prometheus.monitoring.svc:9090/api/v1/write"
+      }
+    }
+
+    local.file_match "pods" {
+      path_targets = [{__path__ = "/var/log/pods/*/*/*.log", node = sys.env("NODE_NAME"), job = "kubernetes-pods"}]
+      sync_period = "15s"
+    }
+
+    loki.source.file "pods" {
+      targets = local.file_match.pods.targets
+      tail_from_end = true
+      forward_to = [loki.process.pods.receiver]
+    }
+
+    loki.process "pods" {
+      stage.cri {}
+      stage.regex {
+        source = "filename"
+        expression = `^/var/log/pods/(?P<namespace>[^_]+)_(?P<pod>[^_]+)_[^/]+/(?P<container>[^/]+)/[^/]+$`
+      }
+      stage.labels {
+        values = {namespace = "", pod = "", container = ""}
+      }
+      stage.label_drop {
+        values = ["filename"]
+      }
+      // Argo CD may log OAuth redirects/callbacks with short-lived credentials.
+      stage.match {
+        selector = `{namespace="argocd",container="argocd-server"} |~ "Callback: /auth/callback|Performing authorization_code flow login"`
+        action = "drop"
+        drop_counter_reason = "oauth_redirect"
+      }
+      forward_to = [loki.write.local.receiver]
+    }
+
+    loki.relabel "journal" {
+      forward_to = []
+      rule {
+        source_labels = ["__journal__systemd_unit"]
+        target_label = "unit"
+      }
+    }
+
+    loki.source.journal "node" {
+      labels = {node = sys.env("NODE_NAME"), job = "systemd-journal"}
+      max_age = "1h"
+      relabel_rules = loki.relabel.journal.rules
+      forward_to = [loki.write.local.receiver]
+    }
+
+    loki.write "local" {
+      endpoint {
+        url = "http://loki.monitoring.svc:3100/loki/api/v1/push"
+      }
+    }
+---
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: telemetry-alloy
+spec:
+  selector:
+    matchLabels: {app: telemetry-alloy}
+  template:
+    metadata:
+      labels: {app: telemetry-alloy}
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      nodeSelector:
+        kubernetes.io/os: linux
+      tolerations:
+        - key: node-role.kubernetes.io/control-plane
+          operator: Exists
+          effect: NoSchedule
+      securityContext:
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: alloy
+          image: docker.io/grafana/alloy:v1.23.0@sha256:b209f37fad4426ba7ce4bc9911a5b4db3d369502543558845c7d3699fd48fb74
+          args:
+            - run
+            - --storage.path=/var/lib/alloy
+            - --disable-reporting
+            - /etc/alloy/config.alloy
+          env:
+            - name: NODE_NAME
+              valueFrom:
+                fieldRef: {fieldPath: spec.nodeName}
+          securityContext:
+            runAsUser: 0
+            privileged: false
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL], add: [DAC_READ_SEARCH]}
+          resources:
+            requests: {cpu: 75m, memory: 128Mi}
+            limits: {memory: 384Mi}
+          volumeMounts:
+            - {name: config, mountPath: /etc/alloy, readOnly: true}
+            - {name: state, mountPath: /var/lib/alloy}
+            - {name: proc, mountPath: /host/proc, readOnly: true}
+            - {name: sys, mountPath: /host/sys, readOnly: true}
+            - {name: pods, mountPath: /var/log/pods, readOnly: true}
+            - {name: journal, mountPath: /var/log/journal, readOnly: true}
+            - {name: runtime-journal, mountPath: /run/log/journal, readOnly: true}
+            - {name: machine-id, mountPath: /etc/machine-id, readOnly: true}
+      volumes:
+        - name: config
+          configMap: {name: telemetry-alloy}
+        - name: state
+          hostPath: {path: /var/lib/homelab-alloy, type: DirectoryOrCreate}
+        - name: proc
+          hostPath: {path: /proc, type: Directory}
+        - name: sys
+          hostPath: {path: /sys, type: Directory}
+        - name: pods
+          hostPath: {path: /var/log/pods, type: DirectoryOrCreate}
+        - name: journal
+          hostPath: {path: /var/log/journal, type: DirectoryOrCreate}
+        - name: runtime-journal
+          hostPath: {path: /run/log/journal, type: DirectoryOrCreate}
+        - name: machine-id
+          hostPath: {path: /etc/machine-id, type: File}

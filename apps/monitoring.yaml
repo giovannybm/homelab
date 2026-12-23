@@ -5,6 +5,9 @@ metadata:
   namespace: argocd
 spec:
   description: Grafana y PostgreSQL en el namespace monitoring
+  clusterResourceWhitelist:
+    - {group: rbac.authorization.k8s.io, kind: ClusterRole}
+    - {group: rbac.authorization.k8s.io, kind: ClusterRoleBinding}
   sourceRepos:
     - https://github.com/giovannybm/homelab.git
   destinations:
