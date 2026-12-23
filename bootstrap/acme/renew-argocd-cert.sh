@@ -42,4 +42,22 @@ for target in "${targets[@]}"; do
   /usr/local/bin/k3s kubectl -n "$namespace" create secret tls "$secret" \
     --cert="$cert" --key="$key" --dry-run=client -o yaml |
     /usr/local/bin/k3s kubectl -n "$namespace" apply --server-side --field-manager=homelab-acme -f -
+  if [[ $target == monitoring/postgres-lan-tls ]]; then
+    # A Secret volume may take a kubelet sync cycle to update after apply.
+    expected=$(sha256sum "$cert" | cut -d' ' -f1)
+    projected=''
+    for ((attempt=0; attempt<30; attempt++)); do
+      output=$(/usr/local/bin/k3s kubectl -n monitoring exec sts/postgres -c postgres -- \
+        sha256sum /run/postgres-tls-source/tls.crt 2>/dev/null) || true
+      projected=${output%% *}
+      if [[ $projected == "$expected" ]]; then break; fi
+      sleep 5
+    done
+    if [[ $projected != "$expected" ]]; then
+      echo 'No se pudo verificar la proyección del certificado de PostgreSQL.' >&2
+      exit 1
+    fi
+    /usr/local/bin/k3s kubectl -n monitoring exec sts/postgres -c postgres -- \
+      /bin/sh /etc/postgres-lan/sync-tls.sh reload
+  fi
 done

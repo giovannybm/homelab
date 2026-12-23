@@ -13,6 +13,38 @@ data:
     SQL
 ---
 apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: monitoring-postgres-lan
+  annotations:
+    argocd.argoproj.io/sync-wave: '-1'
+data:
+  pg_hba.conf: |
+    local   all          postgres                                    trust
+    hostssl technitium  technitium  10.0.0.1/32                      scram-sha-256
+    hostssl technitium  technitium  127.0.0.1/32                     scram-sha-256
+    host    all          all         10.0.0.1/32                      reject
+    host    grafana      grafana     all                             scram-sha-256
+  sync-tls.sh: |
+    #!/bin/sh
+    set -eu
+    umask 077
+    src=$(readlink -f /run/postgres-tls-source/..data)
+    dst=/run/postgres-tls
+    if cmp -s "$src/tls.crt" "$dst/tls.crt" && cmp -s "$src/tls.key" "$dst/tls.key"; then
+      exit 0
+    fi
+    stage=$(mktemp -d "$dst/.stage.XXXXXX")
+    trap 'rm -rf "$stage"' EXIT
+    cp "$src/tls.crt" "$src/tls.key" "$stage/"
+    chown postgres:postgres "$stage/tls.crt" "$stage/tls.key"
+    chmod 0600 "$stage/tls.crt" "$stage/tls.key"
+    mv -f "$stage/tls.crt" "$stage/tls.key" "$dst/"
+    if [ "${1:-}" = reload ]; then
+      psql -X -w -U postgres -d postgres -v ON_ERROR_STOP=1 -c 'SELECT pg_reload_conf();'
+    fi
+---
+apiVersion: v1
 kind: Service
 metadata:
   name: postgres
@@ -42,9 +74,30 @@ spec:
       automountServiceAccountToken: false
       enableServiceLinks: false
       terminationGracePeriodSeconds: 60
+      initContainers:
+        - name: postgres-tls
+          image: docker.io/library/postgres:17.10-alpine@sha256:742f40ea20b9ff2ff31db5458d127452988a2164df9e17441e191f3b72252193
+          command: [/bin/sh, /etc/postgres-lan/sync-tls.sh]
+          resources:
+            requests: {cpu: 10m, memory: 16Mi}
+            limits: {memory: 64Mi}
+          volumeMounts:
+            - {name: lan-config, mountPath: /etc/postgres-lan, readOnly: true}
+            - {name: tls-source, mountPath: /run/postgres-tls-source, readOnly: true}
+            - {name: tls, mountPath: /run/postgres-tls}
       containers:
         - name: postgres
           image: docker.io/library/postgres:17.10-alpine@sha256:742f40ea20b9ff2ff31db5458d127452988a2164df9e17441e191f3b72252193
+          args:
+            - postgres
+            - -c
+            - ssl=on
+            - -c
+            - ssl_cert_file=/run/postgres-tls/tls.crt
+            - -c
+            - ssl_key_file=/run/postgres-tls/tls.key
+            - -c
+            - hba_file=/etc/postgres-lan/pg_hba.conf
           ports:
             - name: postgres
               containerPort: 5432
@@ -77,7 +130,16 @@ spec:
             - name: init
               mountPath: /docker-entrypoint-initdb.d
               readOnly: true
+            - {name: lan-config, mountPath: /etc/postgres-lan, readOnly: true}
+            - {name: tls-source, mountPath: /run/postgres-tls-source, readOnly: true}
+            - {name: tls, mountPath: /run/postgres-tls}
       volumes:
+        - name: lan-config
+          configMap: {name: monitoring-postgres-lan}
+        - name: tls-source
+          secret: {secretName: postgres-lan-tls, defaultMode: 0400}
+        - name: tls
+          emptyDir: {medium: Memory, sizeLimit: 1Mi}
         - name: init
           configMap:
             name: monitoring-postgres-init
