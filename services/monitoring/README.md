@@ -1,6 +1,6 @@
 # Grafana y PostgreSQL
 
-[Grafana en la LAN](https://grafana.lab.giobadillo.dev/) usa un pod propio y un PostgreSQL 17 dedicado con PVC `pgdata-postgres-0`. PostgreSQL almacena la configuración de Grafana; no se publica en la LAN y está limitado por NetworkPolicy al pod de Grafana.
+[Grafana en la LAN](https://grafana.lab.giobadillo.dev/) usa un pod propio y un PostgreSQL 17 dedicado con PVC `pgdata-postgres-0`. PostgreSQL almacena la configuración de Grafana. El servicio interno de Grafana sigue limitado por NetworkPolicy; el único acceso desde la LAN se reserva a Technitium para su propia base.
 
 - Usa **Sign in with ZITADEL** con `giovanny@lab.giobadillo.dev`. El administrador federado está vinculado al `sub` de ZITADEL y no al correo. Véase [SSO del homelab](../../bootstrap/sso/README.md).
 - Acceso local de emergencia: `admin`. La contraseña inicial está en `~/.config/homelab/grafana-admin-password` en el equipo de administración, con permisos `0600`. Grafana solo usa esa contraseña al crear el usuario; las rotaciones posteriores se hacen en Grafana.
@@ -21,13 +21,25 @@ Consultas de ejemplo: PromQL `up` o `node_memory_MemAvailable_bytes`; LogQL `{jo
 
 Kubernetes no produce trazas automáticas de todos los nodos/pods. Para una app instrumentada, define `OTEL_SERVICE_NAME`, `OTEL_EXPORTER_OTLP_ENDPOINT=http://tempo.monitoring.svc.cluster.local:4318` y `OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf` (o `:4317` y `grpc`). La NetworkPolicy autoriza OTLP a Traefik y a pods etiquetados `homelab.giobadillo.dev/otlp=enabled`. Usa instrumentación OpenTelemetry para producir spans y propagar `traceparent`; nunca envíes credenciales o cuerpos HTTP sensibles como atributos.
 
-No hay nuevos endpoints en la LAN. Los backends son internos; Grafana conserva el SSO. Cada backend tiene una réplica y un PVC `local-path`; no hay alta disponibilidad ni replicación. Esos tamaños de PVC no son cuotas en `local-path`: vigila el disco, en especial con logs de alto volumen. La retención de Loki y Tempo es asíncrona. Alloy lee el journal y los archivos CRI del host con montajes de solo lectura, sin token de Kubernetes; sus posiciones están en `/var/lib/homelab-alloy` de cada nodo. Protege Grafana: sus usuarios autorizados pueden consultar logs que incluyan datos sensibles.
+Los backends de telemetría son internos; Grafana conserva el SSO. Cada backend tiene una réplica y un PVC `local-path`; no hay alta disponibilidad ni replicación. Esos tamaños de PVC no son cuotas en `local-path`: vigila el disco, en especial con logs de alto volumen. La retención de Loki y Tempo es asíncrona. Alloy lee el journal y los archivos CRI del host con montajes de solo lectura, sin token de Kubernetes; sus posiciones están en `/var/lib/homelab-alloy` de cada nodo. Protege Grafana: sus usuarios autorizados pueden consultar logs que incluyan datos sensibles.
 
 `apps/traefik-telemetry.yaml` aplica un `HelmChartConfig` al Traefik de K3s; el controlador Helm realiza el rollout. Para aplicar cambios a las configuraciones de Prometheus, Loki, Tempo, Alloy o al aprovisionamiento de fuentes de Grafana, reinicia el workload correspondiente después de sincronizar su ConfigMap.
 
 ## Conectar Technitium
 
-Technitium aún no está conectado: hace falta la IP o URL real de la instancia. Hay dos integraciones distintas:
+Para registrar consultas desde Technitium (`10.0.0.1`), instala su app oficial [Query Logs PostgreSQL](https://github.com/TechnitiumSoftware/DnsServer/tree/v15.6.2/Apps/QueryLogsPostgreSqlApp). Configura `databaseName` por separado, pues la app agrega ese valor a la cadena:
 
-- **Métricas agregadas** (consultas, errores, bloqueos, caché): Prometheus consulta `/api/dashboard/metrics/text` con un token dedicado que tenga `Dashboard: View`; Grafana consulta Prometheus.
-- **Registro por consulta** (dominio y cliente): la app oficial [Query Logs PostgreSQL](https://github.com/TechnitiumSoftware/DnsServer/tree/v15.6.2/Apps/QueryLogsPostgreSqlApp) escribe en una base y un usuario dedicados. Grafana debe leer esos datos con un usuario distinto de solo lectura y se debe fijar retención para no acumular registros sensibles.
+```json
+{
+  "enableLogging": true,
+  "maxQueueSize": 10000,
+  "maxLogDays": 7,
+  "maxLogRecords": 0,
+  "databaseName": "technitium",
+  "connectionString": "Host=postgres.lab.giobadillo.dev;Port=5432;Username=technitium;Password=REEMPLAZAR;SSL Mode=VerifyFull;"
+}
+```
+
+La contraseña está solo en el equipo de administración (`~/.config/homelab/technitium-postgres-password`, `0600`). El DNS LAN apunta `postgres.lab.giobadillo.dev` a `10.0.0.10`; no uses la IP como `Host` con `VerifyFull` porque el certificado valida el nombre DNS. K3s ServiceLB y NetworkPolicy limitan el origen a `10.0.0.1/32`. PostgreSQL exige TLS y SCRAM para esa IP y solo permite el par base/usuario `technitium`. No configures reenvío del puerto en el router.
+
+El certificado depende del destino ACME `monitoring/postgres-lan-tls`. El script de renovación recarga PostgreSQL sin reiniciarlo al detectar un cambio; para una instalación nueva crea el Secret antes de desplegar el StatefulSet. La base y el rol se aprovisionaron en el PVC existente y no se recrean si se inicia sin restaurar el respaldo. Si Grafana va a leer los registros, crea un usuario de solo lectura separado antes de añadir el datasource. Las métricas agregadas de Technitium siguen siendo otra integración: Prometheus puede consultar `/api/dashboard/metrics/text` con un token dedicado `Dashboard: View`.

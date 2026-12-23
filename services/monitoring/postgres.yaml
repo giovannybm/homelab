@@ -122,7 +122,7 @@ spec:
               memory: 512Mi
           readinessProbe:
             exec:
-              command: [pg_isready, -h, '127.0.0.1', -U, postgres, -d, grafana]
+              command: [pg_isready, -h, /var/run/postgresql, -U, postgres, -d, postgres]
             periodSeconds: 5
           volumeMounts:
             - name: pgdata
