@@ -9,11 +9,19 @@
 
 ## Observabilidad de K3s
 
-Abre [Homelab → K3s: nodos y pods](https://grafana.lab.giobadillo.dev/d/homelab-k3s/k3s-nodos-y-pods). En **Explore** también están las tres fuentes:
+En Grafana, abre la carpeta **Homelab**:
+
+- [K3s: detalle de nodos](https://grafana.lab.giobadillo.dev/d/homelab-nodes): CPU por núcleo y frecuencia, RAM/swap, presión PSI, red por interfaz, temperatura, ventilador y disco.
+- [K3s: detalle de pods](https://grafana.lab.giobadillo.dev/d/homelab-pods): filtros de nodo, namespace y pod para CPU, memoria, red, límites, reinicios y estado de Kubernetes.
+- [K3s: nodos y pods](https://grafana.lab.giobadillo.dev/d/homelab-k3s/k3s-nodos-y-pods): vista general con métricas y logs.
+
+El dashboard se refresca cada 30 s. Los sensores y la presión dependen del hardware y del kernel; una ausencia de datos no equivale a cero. Para evitar confundir el tráfico de Alloy con el tráfico del host, el sidecar lee los contadores reales de `/sys/class/net` y omite loopback y las interfaces efímeras más comunes. El panel de espacio de disco muestra únicamente el filesystem que aloja `/var/lib/homelab-alloy`, no las cuotas de PVC. El tráfico de un pod es de su espacio de red; no se atribuye individualmente a cada contenedor.
+
+En **Explore** también están las tres fuentes:
 
 | Fuente | Qué recoge | Retención objetivo |
 |---|---|---|
-| Prometheus | CPU y memoria del nodo mediante Alloy, contenedores mediante kubelet/cAdvisor con TLS y RBAC, métricas de API de Kubernetes y Traefik | 7 días o 5 GB de bloques, lo que ocurra antes |
+| Prometheus | Hardware del nodo mediante Alloy, uso de contenedores mediante kubelet/cAdvisor con TLS y RBAC, estado de pods mediante kube-state-metrics, métricas de API de Kubernetes y Traefik | 7 días o 5 GB de bloques, lo que ocurra antes |
 | Loki | `stdout`/`stderr` de pods y journal de systemd mediante un Alloy por nodo Linux; los logs nuevos de pods se recogen a partir del despliegue | 72 h |
 | Tempo | Trazas OTLP de Traefik (muestreo al 20%) y de servicios instrumentados | 48 h |
 
