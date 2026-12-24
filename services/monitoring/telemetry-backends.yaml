@@ -1,66 +1,6 @@
 apiVersion: v1
 kind: Service
 metadata:
-  name: loki
-spec:
-  selector: {app: telemetry-loki}
-  ports:
-    - {name: http, port: 3100}
----
-apiVersion: apps/v1
-kind: StatefulSet
-metadata:
-  name: telemetry-loki
-spec:
-  serviceName: loki
-  replicas: 1
-  selector:
-    matchLabels: {app: telemetry-loki}
-  template:
-    metadata:
-      labels: {app: telemetry-loki}
-    spec:
-      automountServiceAccountToken: false
-      enableServiceLinks: false
-      securityContext:
-        runAsNonRoot: true
-        runAsUser: 10001
-        fsGroup: 10001
-        seccompProfile: {type: RuntimeDefault}
-      containers:
-        - name: loki
-          image: docker.io/grafana/loki:3.7.11@sha256:4c86f2ad5003304c8da84d29da2279b04eb999d716f8089c88e4fa4a44b0781e
-          args: [-config.file=/etc/telemetry/loki.yaml, -target=all]
-          ports:
-            - {name: http, containerPort: 3100}
-          readinessProbe:
-            httpGet: {path: /ready, port: http}
-          securityContext:
-            allowPrivilegeEscalation: false
-            capabilities: {drop: [ALL]}
-            readOnlyRootFilesystem: true
-          resources:
-            requests: {cpu: 100m, memory: 192Mi}
-            limits: {memory: 640Mi}
-          volumeMounts:
-            - {name: data, mountPath: /data}
-            - {name: config, mountPath: /etc/telemetry, readOnly: true}
-      volumes:
-        - name: config
-          configMap:
-            name: telemetry-storage
-            items: [{key: loki.yaml, path: loki.yaml}]
-  volumeClaimTemplates:
-    - metadata: {name: data}
-      spec:
-        accessModes: [ReadWriteOnce]
-        storageClassName: local-path
-        resources:
-          requests: {storage: 8Gi}
----
-apiVersion: v1
-kind: Service
-metadata:
   name: tempo
 spec:
   selector: {app: telemetry-tempo}

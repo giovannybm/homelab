@@ -24,20 +24,26 @@ En **Explore** también están las tres fuentes:
 | Fuente | Qué recoge | Retención objetivo |
 |---|---|---|
 | VictoriaMetrics | Hardware del nodo mediante Alloy (remote write), uso de contenedores mediante kubelet/cAdvisor con TLS y RBAC, estado de pods mediante kube-state-metrics, métricas de API de Kubernetes y Traefik | 7 días |
-| Loki | `stdout`/`stderr` de pods y journal de systemd mediante un Alloy por nodo Linux; los logs nuevos de pods se recogen a partir del despliegue | 72 h |
+| VictoriaLogs | `stdout`/`stderr` de pods, journal de systemd y syslog del MikroTik | 3 días |
 | Tempo | Trazas OTLP de Traefik (muestreo al 20%) y trazas OTLP o Zipkin v2 de servicios instrumentados | 48 h |
 
-Consultas de ejemplo: PromQL `up` o `node_memory_MemAvailable_bytes`; LogQL `{job="systemd-journal",unit="k3s.service"}` o `{job="kubernetes-pods",namespace="monitoring"}`; TraceQL `{ resource.service.name = "traefik" }`.
+Consultas de ejemplo: PromQL `up` o `node_memory_MemAvailable_bytes`; LogsQL `job:="systemd-journal" AND unit:="k3s.service"` o `job:="kubernetes-pods" AND namespace:="monitoring"`; TraceQL `{ resource.service.name = "traefik" }`.
 
 Kubernetes no produce trazas automáticas de todos los nodos/pods. Para una app instrumentada, define `OTEL_SERVICE_NAME`, `OTEL_EXPORTER_OTLP_ENDPOINT=http://tempo.monitoring.svc.cluster.local:4318` y `OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf` (o `:4317` y `grpc`). La NetworkPolicy autoriza OTLP a Traefik y a pods etiquetados `homelab.giobadillo.dev/otlp=enabled`. Usa instrumentación OpenTelemetry para producir spans y propagar `traceparent`; nunca envíes credenciales o cuerpos HTTP sensibles como atributos.
 
 Para un exportador Zipkin v2, configura `http://tempo.monitoring.svc.cluster.local:9411/api/v2/spans` y añade `homelab.giobadillo.dev/zipkin: enabled` a `spec.template.metadata.labels` del workload emisor. El puerto es interno, usa HTTP sin autenticación propia y su acceso está limitado por NetworkPolicy. Consulta las trazas en Grafana → Explore → Tempo; no se necesita un servidor Zipkin aparte.
 
-Los backends de telemetría son internos; Grafana conserva el SSO. Cada backend tiene una réplica y un PVC `local-path`; no hay alta disponibilidad ni replicación. Esos tamaños de PVC no son cuotas en `local-path`: vigila el disco, en especial con logs de alto volumen. La retención de Loki y Tempo es asíncrona. Alloy lee el journal y los archivos CRI del host con montajes de solo lectura, sin token de Kubernetes; sus posiciones están en `/var/lib/homelab-alloy` de cada nodo. Protege Grafana: sus usuarios autorizados pueden consultar logs que incluyan datos sensibles.
+Las APIs HTTP de telemetría son internas; Grafana conserva el SSO. Cada backend tiene una réplica y un PVC `local-path`; no hay alta disponibilidad ni replicación. Esos tamaños de PVC no son cuotas en `local-path`: vigila el disco, en especial con logs de alto volumen. Alloy lee el journal y los archivos CRI del host con montajes de solo lectura, sin token de Kubernetes; sus posiciones están en `/var/lib/homelab-alloy` de cada nodo. Protege Grafana: sus usuarios autorizados pueden consultar logs que incluyan datos sensibles.
 
 VictoriaMetrics single-node escucha solo en `victoria-metrics.monitoring.svc:8428` y escribe en `data-telemetry-victoria-0`. Grafana y Perses conservan las referencias anteriores de sus fuentes (API compatible con Prometheus), por lo que sus dashboards no necesitan reconfigurarse. El historial se importó por remote read con `vmctl`; se conservó el PVC original `data-telemetry-prometheus-0` sin el StatefulSet anterior. Para recuperar su configuración, consulta el commit `6085b9d`.
 
-`apps/traefik-telemetry.yaml` aplica un `HelmChartConfig` al Traefik de K3s; el controlador Helm realiza el rollout. Los cambios en `victoria-scrape.yaml` crean un ConfigMap versionado y provocan un rollout de VictoriaMetrics. Para cambios en Loki, Tempo, Alloy o en fuentes de Grafana, reinicia el workload correspondiente cuando su ConfigMap ya se haya sincronizado.
+`apps/traefik-telemetry.yaml` aplica un `HelmChartConfig` al Traefik de K3s; el controlador Helm realiza el rollout. Los cambios en `victoria-scrape.yaml` crean un ConfigMap versionado y provocan un rollout de VictoriaMetrics. Para cambios en Tempo, Alloy o en fuentes de Grafana, reinicia el workload correspondiente cuando su ConfigMap ya se haya sincronizado, salvo que el cambio ya provoque un rollout.
+
+## VictoriaLogs y syslog del MikroTik
+
+Alloy envía los logs a `victoria-logs.monitoring.svc:9428` mediante su endpoint de ingestión compatible con Loki. En Grafana usa **Explore → VictoriaLogs**; la API HTTP no se publica en la LAN. Los datos anteriores se conservaron en el PVC `data-telemetry-loki-0` y no se importaron. Para recuperación, la configuración anterior está en `4a38098`.
+
+En RouterOS configura la acción remota de syslog para el tópico `container` con destino **`10.0.0.10:1514/UDP`**. El receptor solo permite el origen LAN `10.0.0.1`; no abras ni reenvíes ese puerto en la WAN. UDP no cifra ni garantiza la entrega. Limita la regla a los eventos necesarios cuando sea posible: los logs DNS pueden incluir IPs de clientes y dominios consultados. El receptor agrega el campo `job="coredns-mikrotik"` a todo lo que el router reenvíe. Para los eventos de CoreDNS, consulta `job:="coredns-mikrotik" AND "dns_query"` en Grafana.
 
 ## Monitorización de DNS
 

@@ -10,6 +10,8 @@ data:
     deleteDatasources:
       - name: Technitium DNS
         orgId: 1
+      - name: Loki
+        orgId: 1
     datasources:
       # Preserve the provisioned name and UID so existing dashboard references survive.
       - name: Prometheus
@@ -21,12 +23,6 @@ data:
         editable: false
         jsonData:
           timeInterval: 30s
-      - name: Loki
-        uid: homelab-loki
-        type: loki
-        access: proxy
-        url: http://loki.monitoring.svc:3100
-        editable: false
       - name: VictoriaLogs
         uid: homelab-victorialogs
         type: victoriametrics-logs-datasource
