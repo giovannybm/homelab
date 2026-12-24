@@ -14,7 +14,7 @@ spec:
       labels:
         app: grafana
       annotations:
-        homelab.giobadillo.dev/datasource-revision: victoria-v1
+        homelab.giobadillo.dev/datasource-revision: victoria-v2
     spec:
       automountServiceAccountToken: false
       enableServiceLinks: false

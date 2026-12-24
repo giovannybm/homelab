@@ -8,7 +8,8 @@ data:
   datasources.yaml: |
     apiVersion: 1
     datasources:
-      - name: VictoriaMetrics
+      # Preserve the provisioned name and UID so existing dashboard references survive.
+      - name: Prometheus
         uid: homelab-prometheus
         type: prometheus
         access: proxy
