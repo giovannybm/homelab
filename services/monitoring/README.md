@@ -1,6 +1,6 @@
 # Grafana y PostgreSQL
 
-[Grafana en la LAN](https://grafana.lab.giobadillo.dev/) usa un pod propio y un PostgreSQL 17 dedicado con PVC `pgdata-postgres-0`. PostgreSQL almacena la configuración de Grafana. El servicio interno de Grafana sigue limitado por NetworkPolicy; el único acceso desde la LAN se reserva a Technitium para su propia base.
+[Grafana en la LAN](https://grafana.lab.giobadillo.dev/) usa un pod propio y un PostgreSQL 17 dedicado con PVC `pgdata-postgres-0`. PostgreSQL almacena la configuración de Grafana. Grafana se publica por HTTPS y PostgreSQL permanece interno, limitado por NetworkPolicy.
 
 - Usa **Sign in with ZITADEL** con `giovanny@lab.giobadillo.dev`. El administrador federado está vinculado al `sub` de ZITADEL y no al correo. Véase [SSO del homelab](../../bootstrap/sso/README.md).
 - Acceso local de emergencia: `admin`. La contraseña inicial está en `~/.config/homelab/grafana-admin-password` en el equipo de administración, con permisos `0600`. Grafana solo usa esa contraseña al crear el usuario; las rotaciones posteriores se hacen en Grafana.
@@ -10,6 +10,8 @@
 ## Observabilidad de K3s
 
 En Grafana, abre la carpeta **Homelab**:
+
+- [CoreDNS externo: actividad DNS](https://grafana.lab.giobadillo.dev/d/homelab-coredns): disponibilidad del endpoint, consultas, códigos de respuesta, latencia p95 y caché.
 
 - [K3s: detalle de nodos](https://grafana.lab.giobadillo.dev/d/homelab-nodes): CPU por núcleo y frecuencia, RAM/swap, presión PSI, red por interfaz, temperatura, ventilador y disco.
 - [K3s: detalle de pods](https://grafana.lab.giobadillo.dev/d/homelab-pods): filtros de nodo, namespace y pod para CPU, memoria, red, límites, reinicios y estado de Kubernetes.
@@ -35,23 +37,8 @@ VictoriaMetrics single-node escucha solo en `victoria-metrics.monitoring.svc:842
 
 `apps/traefik-telemetry.yaml` aplica un `HelmChartConfig` al Traefik de K3s; el controlador Helm realiza el rollout. Los cambios en `victoria-scrape.yaml` crean un ConfigMap versionado y provocan un rollout de VictoriaMetrics. Para cambios en Loki, Tempo, Alloy o en fuentes de Grafana, reinicia el workload correspondiente cuando su ConfigMap ya se haya sincronizado.
 
-## Conectar Technitium
+## Monitorización de DNS
 
-Para registrar consultas desde Technitium (`10.0.0.1`), instala su app oficial [Query Logs PostgreSQL](https://github.com/TechnitiumSoftware/DnsServer/tree/v15.6.2/Apps/QueryLogsPostgreSqlApp). Configura `databaseName` por separado, pues la app agrega ese valor a la cadena:
+VictoriaMetrics obtiene las métricas Prometheus de `http://172.20.0.2:9153/metrics` cada 30 s (`job="coredns-external"`). El CoreDNS dedicado a K3s conserva su scrape independiente (`job="coredns"`). El dashboard externo usa la fuente existente de VictoriaMetrics y no muestra logs ni dominios consultados.
 
-```json
-{
-  "enableLogging": true,
-  "maxQueueSize": 10000,
-  "maxLogDays": 7,
-  "maxLogRecords": 0,
-  "databaseName": "technitium",
-  "connectionString": "Host=postgres.lab.giobadillo.dev;Port=5432;Username=technitium;Password=REEMPLAZAR;SSL Mode=VerifyFull;"
-}
-```
-
-La contraseña está solo en el equipo de administración (`~/.config/homelab/technitium-postgres-password`, `0600`). El DNS LAN apunta `postgres.lab.giobadillo.dev` a `10.0.0.10`; no uses la IP como `Host` con `VerifyFull` porque el certificado valida el nombre DNS. K3s ServiceLB y NetworkPolicy limitan el origen a `10.0.0.1/32`. PostgreSQL exige TLS y SCRAM para esa IP y solo permite el par base/usuario `technitium`. No configures reenvío del puerto en el router.
-
-El certificado depende del destino ACME `monitoring/postgres-lan-tls`. El script de renovación recarga PostgreSQL sin reiniciarlo al detectar un cambio; para una instalación nueva crea el Secret antes de desplegar el StatefulSet. La base y los roles se aprovisionaron en el PVC existente y no se recrean si se inicia sin restaurar el respaldo.
-
-En Grafana, [Homelab → Technitium: actividad DNS](https://grafana.lab.giobadillo.dev/d/homelab-technitium-dns) muestra volumen, bloqueos, códigos DNS, latencia recursiva p95 y los dominios más consultados o bloqueados, según la retención de Query Logs. La fuente **Technitium DNS** usa TLS y un usuario interno `grafana_technitium` con `SELECT` solo de `timestamp`, `response_type`, `response_rtt`, `rcode` y `qname` en `public.dns_logs`; no permite ver IPs de clientes ni respuestas. Si se recrea la tabla o se restaura sin los roles, repón ese permiso y la credencial SOPS `technitium-read-password` antes de usar el dashboard. Los nombres DNS pueden ser sensibles; limita el acceso a Grafana. Las métricas nativas (incluida disponibilidad del servidor) son otra integración, no un dato que este panel infiera de los logs.
+La integración de logs de Technitium está retirada: se eliminan su dashboard y su fuente de Grafana, además del acceso LAN dedicado a PostgreSQL. Se conservan la base histórica, las credenciales de recuperación y el PVC. PostgreSQL sigue usando `monitoring/postgres-lan-tls` para TLS.

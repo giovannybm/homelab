@@ -14,7 +14,7 @@ spec:
       labels:
         app: grafana
       annotations:
-        homelab.giobadillo.dev/datasource-revision: victoria-v2
+        homelab.giobadillo.dev/datasource-revision: victoria-v3
     spec:
       automountServiceAccountToken: false
       enableServiceLinks: false
@@ -84,11 +84,6 @@ spec:
               value: 'true'
             - name: GF_ANALYTICS_REPORTING_ENABLED
               value: 'false'
-            - name: TECHNITIUM_GRAFANA_PASSWORD
-              valueFrom:
-                secretKeyRef:
-                  name: monitoring-credentials
-                  key: technitium-read-password
             - name: GF_DATABASE_TYPE
               value: postgres
             - name: GF_DATABASE_HOST

@@ -3,7 +3,6 @@ kind: Kustomization
 namespace: monitoring
 resources:
   - postgres.yaml
-  - postgres-technitium.yaml
   - grafana.yaml
   - ingress.yaml
   - telemetry-storage.yaml
@@ -21,4 +20,4 @@ configMapGenerator:
     files:
       - dashboards/nodes.json
       - dashboards/pods.json
-      - dashboards/technitium.json
+      - dashboards/coredns.json
