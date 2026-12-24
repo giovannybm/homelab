@@ -25,7 +25,7 @@ spec:
       kind: Rule
       services:
         - {name: victoria-ui, port: 4180}
-    - match: Host(`victoria.lab.giobadillo.dev`) && PathPrefix(`/vmui`)
+    - match: Host(`victoria.lab.giobadillo.dev`) && (PathPrefix(`/vmui`) || PathPrefix(`/prometheus/vmui`))
       kind: Rule
       services:
         - {name: victoria-ui, port: 4180}
@@ -41,6 +41,10 @@ spec:
         Path(`/api/v1/rules`) ||
         Path(`/api/v1/alerts`) ||
         Path(`/api/v1/targets`) ||
+        Path(`/api/v1/notifiers`) ||
+        Path(`/api/v1/group`) ||
+        Path(`/api/v1/export`) ||
+        Path(`/api/v1/export/csv`) ||
         Path(`/api/v1/status/tsdb`) ||
         Path(`/api/v1/status/top_queries`) ||
         Path(`/api/v1/status/active_queries`) ||
@@ -51,6 +55,36 @@ spec:
         Path(`/metric-relabel-debug`) ||
         Path(`/retention-filters-debug`) ||
         Path(`/downsampling-filters-debug`)
+        )
+      kind: Rule
+      services:
+        - {name: victoria-ui, port: 4180}
+    - match: >-
+        Host(`victoria.lab.giobadillo.dev`) && (
+        Path(`/prometheus/api/v1/query`) ||
+        Path(`/prometheus/api/v1/query_range`) ||
+        Path(`/prometheus/api/v1/query_exemplars`) ||
+        Path(`/prometheus/api/v1/series`) ||
+        Path(`/prometheus/api/v1/labels`) ||
+        PathPrefix(`/prometheus/api/v1/label/`) ||
+        Path(`/prometheus/api/v1/metadata`) ||
+        Path(`/prometheus/api/v1/rules`) ||
+        Path(`/prometheus/api/v1/alerts`) ||
+        Path(`/prometheus/api/v1/targets`) ||
+        Path(`/prometheus/api/v1/notifiers`) ||
+        Path(`/prometheus/api/v1/group`) ||
+        Path(`/prometheus/api/v1/export`) ||
+        Path(`/prometheus/api/v1/export/csv`) ||
+        Path(`/prometheus/api/v1/status/tsdb`) ||
+        Path(`/prometheus/api/v1/status/top_queries`) ||
+        Path(`/prometheus/api/v1/status/active_queries`) ||
+        Path(`/prometheus/api/v1/status/metric_names_stats`) ||
+        Path(`/prometheus/api/v1/status/buildinfo`) ||
+        Path(`/prometheus/expand-with-exprs`) ||
+        Path(`/prometheus/prettify-query`) ||
+        Path(`/prometheus/metric-relabel-debug`) ||
+        Path(`/prometheus/retention-filters-debug`) ||
+        Path(`/prometheus/downsampling-filters-debug`)
         )
       kind: Rule
       services:
