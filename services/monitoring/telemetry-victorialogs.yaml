@@ -1,0 +1,99 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: victoria-logs
+spec:
+  selector: {app: telemetry-victorialogs}
+  ports:
+    - {name: http, port: 9428, targetPort: http}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: victoria-logs-syslog
+spec:
+  type: LoadBalancer
+  externalTrafficPolicy: Local
+  loadBalancerSourceRanges: [10.0.0.1/32]
+  selector: {app: telemetry-victorialogs}
+  ports:
+    - {name: syslog, port: 1514, targetPort: syslog, protocol: UDP}
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: telemetry-victorialogs
+spec:
+  serviceName: victoria-logs
+  replicas: 1
+  persistentVolumeClaimRetentionPolicy:
+    whenDeleted: Retain
+    whenScaled: Retain
+  selector:
+    matchLabels: {app: telemetry-victorialogs}
+  template:
+    metadata:
+      labels: {app: telemetry-victorialogs}
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        runAsGroup: 65534
+        fsGroup: 65534
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: victoria-logs
+          image: docker.io/victoriametrics/victoria-logs:v1.56.0@sha256:66f069eca6c23ac2480e4344df62e70875834d90659d54897ab8ab46380ab673
+          args:
+            - -storageDataPath=/data
+            - -retentionPeriod=3d
+            - -storage.minFreeDiskSpaceBytes=2GB
+            - -memory.allowedPercent=60
+            - -httpListenAddr=:9428
+            - -syslog.listenAddr.udp=:1514
+            - -syslog.useLocalTimestamp.udp
+            - '-syslog.extraFields.udp={"job":"coredns-mikrotik"}'
+          ports:
+            - {name: http, containerPort: 9428}
+            - {name: syslog, containerPort: 1514, protocol: UDP}
+          readinessProbe:
+            httpGet: {path: /health, port: http}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          resources:
+            requests: {cpu: 75m, memory: 128Mi}
+            limits: {memory: 512Mi}
+          volumeMounts:
+            - {name: data, mountPath: /data}
+  volumeClaimTemplates:
+    - metadata: {name: data}
+      spec:
+        accessModes: [ReadWriteOnce]
+        storageClassName: local-path
+        resources:
+          requests: {storage: 8Gi}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: telemetry-victorialogs-ingress
+spec:
+  podSelector:
+    matchLabels: {app: telemetry-victorialogs}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels: {app: grafana}
+        - podSelector:
+            matchLabels: {app: telemetry-alloy}
+      ports:
+        - {protocol: TCP, port: 9428}
+    - from:
+        - ipBlock: {cidr: 10.0.0.1/32}
+      ports:
+        - {protocol: UDP, port: 1514}

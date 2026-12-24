@@ -12,6 +12,7 @@ resources:
   - telemetry-grafana.yaml
   - telemetry-kube-state.yaml
   - telemetry-victoria.yaml
+  - telemetry-victorialogs.yaml
 configMapGenerator:
   - name: telemetry-victoria-scrape
     files:
