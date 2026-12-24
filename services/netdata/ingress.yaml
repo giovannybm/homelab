@@ -1,0 +1,14 @@
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: netdata
+spec:
+  entryPoints: [websecure]
+  routes:
+    - match: Host(`netdata.lab.giobadillo.dev`)
+      kind: Rule
+      services:
+        - {name: netdata-ui, port: 4180}
+  tls:
+    # El Secret lo administra homelab-acme y contiene el wildcard de la LAN.
+    secretName: grafana-ingress-tls

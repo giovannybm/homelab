@@ -1,6 +1,7 @@
 # Servicios
 
 - [Grafana y observabilidad](monitoring/README.md)
+- [Netdata](netdata/README.md)
 - [Perses](perses/README.md)
 - [VictoriaMetrics UI (VMUI)](victoria-ui/README.md)
 - [ZITADEL](zitadel/README.md)
