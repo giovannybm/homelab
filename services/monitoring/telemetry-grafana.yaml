@@ -8,11 +8,11 @@ data:
   datasources.yaml: |
     apiVersion: 1
     datasources:
-      - name: Prometheus
+      - name: VictoriaMetrics
         uid: homelab-prometheus
         type: prometheus
         access: proxy
-        url: http://prometheus.monitoring.svc:9090
+        url: http://victoria-metrics.monitoring.svc:8428
         isDefault: true
         editable: false
         jsonData:

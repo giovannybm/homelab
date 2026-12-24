@@ -3,7 +3,7 @@ metadata:
   name: prometheus-homelab
 spec:
   display:
-    name: Prometheus Homelab
+    name: VictoriaMetrics Homelab
   default: true
   plugin:
     kind: PrometheusDatasource
@@ -11,4 +11,4 @@ spec:
       proxy:
         kind: HTTPProxy
         spec:
-          url: http://prometheus.monitoring.svc.cluster.local:9090
+          url: http://victoria-metrics.monitoring.svc.cluster.local:8428

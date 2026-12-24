@@ -38,7 +38,7 @@ data:
 
     prometheus.remote_write "local" {
       endpoint {
-        url = "http://prometheus.monitoring.svc:9090/api/v1/write"
+        url = "http://victoria-metrics.monitoring.svc:8428/api/v1/write"
       }
     }
 
@@ -142,7 +142,7 @@ spec:
     metadata:
       labels: {app: telemetry-alloy}
       annotations:
-        homelab.giobadillo.dev/config-revision: host-metrics-v1
+        homelab.giobadillo.dev/config-revision: victoria-remote-write-v1
     spec:
       automountServiceAccountToken: false
       enableServiceLinks: false
