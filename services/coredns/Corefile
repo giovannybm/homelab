@@ -1,0 +1,15 @@
+.:1053 {
+    errors
+    health :8080 {
+        lameduck 5s
+    }
+    ready :8181
+    prometheus :9153
+    forward . 10.0.0.1 {
+        max_concurrent 1000
+    }
+    cache 30
+    loop
+    reload
+    loadbalance
+}
