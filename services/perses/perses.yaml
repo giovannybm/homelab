@@ -51,7 +51,7 @@ spec:
             readOnlyRootFilesystem: true
             capabilities: {drop: [ALL]}
           resources:
-            requests: {cpu: 50m, memory: 64Mi}
+            requests: {cpu: 50m, memory: 64Mi, ephemeral-storage: 384Mi}
             limits: {memory: 256Mi}
           volumeMounts:
             - {name: data, mountPath: /perses}
@@ -62,7 +62,8 @@ spec:
             - {name: credentials, mountPath: /run/perses-secrets, readOnly: true}
       volumes:
         - name: plugins
-          emptyDir: {sizeLimit: 256Mi}
+          # Perses 0.55.2 expands about 271 MiB of bundled plugins on this node.
+          emptyDir: {sizeLimit: 512Mi}
         - name: tmp
           emptyDir: {sizeLimit: 32Mi}
         - name: config
