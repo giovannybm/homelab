@@ -32,6 +32,23 @@ data:
         jsonData:
           nodeGraph:
             enabled: true
+      - name: Technitium DNS
+        uid: homelab-technitium
+        type: grafana-postgresql-datasource
+        access: proxy
+        url: postgres.monitoring.svc.cluster.local:5432
+        user: grafana_technitium
+        editable: false
+        jsonData:
+          database: technitium
+          sslmode: require
+          postgresVersion: 1700
+          timescaledb: false
+          maxOpenConns: 4
+          maxIdleConns: 2
+          timeInterval: 1m
+        secureJsonData:
+          password: $TECHNITIUM_GRAFANA_PASSWORD
   dashboards.yaml: |
     apiVersion: 1
     providers:

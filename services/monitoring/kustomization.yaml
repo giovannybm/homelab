@@ -17,3 +17,4 @@ configMapGenerator:
     files:
       - dashboards/nodes.json
       - dashboards/pods.json
+      - dashboards/technitium.json

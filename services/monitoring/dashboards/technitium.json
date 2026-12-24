@@ -1,0 +1,298 @@
+{
+  "uid": "homelab-technitium-dns",
+  "title": "Technitium: actividad DNS",
+  "tags": [
+    "homelab",
+    "dns",
+    "technitium"
+  ],
+  "schemaVersion": 39,
+  "version": 1,
+  "time": {
+    "from": "now-6h",
+    "to": "now"
+  },
+  "refresh": "1m",
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Consultas registradas",
+      "description": "Total en el intervalo seleccionado.",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "homelab-technitium"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "homelab-technitium"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT count(\"timestamp\") AS \"Consultas\" FROM public.dns_logs WHERE $__timeFilter(\"timestamp\")"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Bloqueadas",
+      "description": "Incluye bloqueo local, por upstream y desde caché de bloqueos.",
+      "gridPos": {
+        "x": 6,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "homelab-technitium"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "homelab-technitium"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT count(\"timestamp\") FILTER (WHERE response_type IN (4, 5, 6)) AS \"Bloqueadas\" FROM public.dns_logs WHERE $__timeFilter(\"timestamp\")"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Porcentaje bloqueado",
+      "description": "Bloqueadas sobre el total de consultas registradas.",
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "homelab-technitium"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "homelab-technitium"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT 100.0 * count(\"timestamp\") FILTER (WHERE response_type IN (4, 5, 6)) / NULLIF(count(\"timestamp\"), 0) AS \"Bloqueo\" FROM public.dns_logs WHERE $__timeFilter(\"timestamp\")"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "RTT recursivo (p95)",
+      "description": "Latencia que Technitium registra para consultas recursivas con RTT disponible. No incluye caché ni bloqueos.",
+      "gridPos": {
+        "x": 18,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "homelab-technitium"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "homelab-technitium"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT percentile_cont(0.95) WITHIN GROUP (ORDER BY response_rtt) AS \"p95\" FROM public.dns_logs WHERE $__timeFilter(\"timestamp\") AND response_type = 2 AND response_rtt IS NOT NULL"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "Consultas y bloqueos en el tiempo",
+      "description": "Recuento de consultas por intervalo; se ajusta al rango del dashboard.",
+      "gridPos": {
+        "x": 0,
+        "y": 4,
+        "w": 14,
+        "h": 8
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "homelab-technitium"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "homelab-technitium"
+          },
+          "editorMode": "code",
+          "format": "time_series",
+          "rawQuery": true,
+          "rawSql": "SELECT $__timeGroupAlias(\"timestamp\", $__interval), count(\"timestamp\") AS \"Consultas\", count(\"timestamp\") FILTER (WHERE response_type IN (4, 5, 6)) AS \"Bloqueadas\" FROM public.dns_logs WHERE $__timeFilter(\"timestamp\") GROUP BY 1 ORDER BY 1"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "table",
+      "title": "Códigos de respuesta DNS",
+      "description": "NXDOMAIN es un código de respuesta, no equivale necesariamente a un fallo del resolver. Los bloqueos pueden contarse también aquí.",
+      "gridPos": {
+        "x": 14,
+        "y": 4,
+        "w": 10,
+        "h": 8
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "homelab-technitium"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "homelab-technitium"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT CASE rcode WHEN 0 THEN 'NOERROR' WHEN 1 THEN 'FORMERR' WHEN 2 THEN 'SERVFAIL' WHEN 3 THEN 'NXDOMAIN' WHEN 4 THEN 'NOTIMP' WHEN 5 THEN 'REFUSED' ELSE 'RCODE ' || rcode::text END AS \"Respuesta\", count(\"timestamp\") AS \"Consultas\" FROM public.dns_logs WHERE $__timeFilter(\"timestamp\") GROUP BY rcode ORDER BY 2 DESC, 1"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "type": "table",
+      "title": "Dominios más consultados",
+      "description": "Nombres agregados; no muestra IPs de clientes ni el contenido de las respuestas.",
+      "gridPos": {
+        "x": 0,
+        "y": 12,
+        "w": 12,
+        "h": 9
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "homelab-technitium"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "homelab-technitium"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT qname AS \"Dominio\", count(\"timestamp\") AS \"Consultas\" FROM public.dns_logs WHERE $__timeFilter(\"timestamp\") AND qname IS NOT NULL AND qname <> '' GROUP BY qname ORDER BY 2 DESC, 1 LIMIT 15"
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "type": "table",
+      "title": "Dominios más bloqueados",
+      "description": "Top 15 agrupado por nombre, incluidos los bloqueos de upstream y de caché.",
+      "gridPos": {
+        "x": 12,
+        "y": 12,
+        "w": 12,
+        "h": 9
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "homelab-technitium"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "homelab-technitium"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT qname AS \"Dominio\", count(\"timestamp\") AS \"Bloqueadas\" FROM public.dns_logs WHERE $__timeFilter(\"timestamp\") AND response_type IN (4, 5, 6) AND qname IS NOT NULL AND qname <> '' GROUP BY qname ORDER BY 2 DESC, 1 LIMIT 15"
+        }
+      ]
+    }
+  ]
+}

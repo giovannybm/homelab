@@ -24,6 +24,7 @@ data:
     hostssl technitium  technitium  10.0.0.1/32                      scram-sha-256
     hostssl technitium  technitium  127.0.0.1/32                     scram-sha-256
     host    all          all         10.0.0.1/32                      reject
+    hostssl technitium  grafana_technitium all                        scram-sha-256
     host    grafana      grafana     all                             scram-sha-256
   sync-tls.sh: |
     #!/bin/sh
