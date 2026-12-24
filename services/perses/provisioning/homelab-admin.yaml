@@ -1,0 +1,7 @@
+kind: GlobalRole
+metadata:
+  name: homelab-admin
+spec:
+  permissions:
+    - actions: ['*']
+      scopes: ['*']

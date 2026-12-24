@@ -1,0 +1,14 @@
+kind: GlobalDatasource
+metadata:
+  name: prometheus-homelab
+spec:
+  display:
+    name: Prometheus Homelab
+  default: true
+  plugin:
+    kind: PrometheusDatasource
+    spec:
+      proxy:
+        kind: HTTPProxy
+        spec:
+          url: http://prometheus.monitoring.svc.cluster.local:9090

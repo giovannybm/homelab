@@ -1,0 +1,40 @@
+database:
+  file:
+    folder: /perses
+    extension: json
+plugin:
+  path: /etc/perses/plugins
+  archive_paths: [/etc/perses/plugins-archive]
+provisioning:
+  folders: [/etc/perses/provisioning]
+security:
+  enable_auth: true
+  encryption_key_file: /run/perses-secrets/encryption-key
+  cookie:
+    secure: true
+    same_site: lax
+  authentication:
+    disable_sign_up: true
+    providers:
+      enable_native: false
+      oidc:
+        - slug_id: zitadel
+          name: ZITADEL
+          issuer: https://zitadel.lab.giobadillo.dev
+          client_secret_file: /run/perses-secrets/oidc-client-secret
+          redirect_uri: https://perses.lab.giobadillo.dev/api/auth/providers/oidc/zitadel/callback
+          scopes: [openid, profile, email]
+          claims:
+            - claim_name: sub
+              mappings:
+                - claim_value: '405283777548386340'
+                  role_name: homelab-admin
+  authorization:
+    provider:
+      native:
+        enable: true
+datasource:
+  proxy:
+    allowed_hosts: [prometheus.monitoring.svc.cluster.local]
+    http:
+      allowed_schemes: [http]
