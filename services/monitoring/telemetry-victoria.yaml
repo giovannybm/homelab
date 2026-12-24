@@ -1,0 +1,113 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: telemetry-victoria
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: homelab-telemetry-victoria
+rules:
+  - apiGroups: ['']
+    resources: [nodes]
+    verbs: [get, list, watch]
+  - apiGroups: ['']
+    resources: [nodes/metrics]
+    verbs: [get]
+  - nonResourceURLs: [/metrics]
+    verbs: [get]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: homelab-telemetry-victoria
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: homelab-telemetry-victoria
+subjects:
+  - kind: ServiceAccount
+    name: telemetry-victoria
+    namespace: monitoring
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: victoria-metrics
+spec:
+  selector: {app: telemetry-victoria}
+  ports:
+    - {name: http, port: 8428}
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: telemetry-victoria
+spec:
+  serviceName: victoria-metrics
+  replicas: 1
+  selector:
+    matchLabels: {app: telemetry-victoria}
+  template:
+    metadata:
+      labels: {app: telemetry-victoria}
+    spec:
+      serviceAccountName: telemetry-victoria
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        runAsGroup: 65534
+        fsGroup: 65534
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: victoria-metrics
+          image: docker.io/victoriametrics/victoria-metrics:v1.159.0@sha256:96d3d5b7f49e031b9fab57f4972ac792486fa0efa562bcc3b3113dffb6e1ea14
+          args:
+            - -storageDataPath=/data
+            - -retentionPeriod=7d
+            - -storage.minFreeDiskSpaceBytes=2GB
+            - -dedup.minScrapeInterval=1ms
+            - -memory.allowedPercent=60
+            - -promscrape.config=/etc/telemetry/victoria-scrape.yaml
+          ports:
+            - {name: http, containerPort: 8428}
+          readinessProbe:
+            httpGet: {path: /health, port: http}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          resources:
+            requests: {cpu: 100m, memory: 128Mi}
+            limits: {memory: 512Mi}
+          volumeMounts:
+            - {name: data, mountPath: /data}
+            - {name: config, mountPath: /etc/telemetry, readOnly: true}
+      volumes:
+        - name: config
+          configMap: {name: telemetry-victoria-scrape}
+  volumeClaimTemplates:
+    - metadata: {name: data}
+      spec:
+        accessModes: [ReadWriteOnce]
+        storageClassName: local-path
+        resources:
+          requests: {storage: 8Gi}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: telemetry-victoria-ingress
+spec:
+  podSelector:
+    matchLabels: {app: telemetry-victoria}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels: {app: grafana}
+        - podSelector:
+            matchLabels: {app: telemetry-alloy}
+      ports:
+        - {protocol: TCP, port: 8428}
