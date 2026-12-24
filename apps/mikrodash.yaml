@@ -1,0 +1,43 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: homelab-mikrodash
+  namespace: argocd
+spec:
+  description: MikroDash en la LAN
+  sourceRepos:
+    - https://github.com/giovannybm/homelab.git
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: monitoring
+  namespaceResourceWhitelist:
+    - {group: '', kind: Secret}
+    - {group: '', kind: Service}
+    - {group: apps, kind: StatefulSet}
+    - {group: networking.k8s.io, kind: NetworkPolicy}
+    - {group: traefik.io, kind: IngressRoute}
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: mikrodash
+  namespace: argocd
+spec:
+  project: homelab-mikrodash
+  source:
+    repoURL: https://github.com/giovannybm/homelab.git
+    targetRevision: main
+    path: services/mikrodash
+    plugin:
+      name: homelab-sops-v1
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: monitoring
+  syncPolicy:
+    automated:
+      enabled: true
+      selfHeal: true
+      prune: false
+    syncOptions:
+      - ServerSideApply=true
+      - FailOnSharedResource=true

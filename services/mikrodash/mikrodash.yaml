@@ -1,0 +1,83 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: mikrodash
+spec:
+  selector: {app: mikrodash}
+  ports:
+    - {name: http, port: 3081, targetPort: http}
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: mikrodash
+spec:
+  serviceName: mikrodash
+  replicas: 1
+  persistentVolumeClaimRetentionPolicy:
+    whenDeleted: Retain
+    whenScaled: Retain
+  selector:
+    matchLabels: {app: mikrodash}
+  template:
+    metadata:
+      labels: {app: mikrodash}
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: mikrodash
+          image: ghcr.io/secops-7/mikrodash:0.9.6@sha256:a330f50aa055662b94b1799a24db591128037f4c6aa0c89f672e9e97b9f6d8eb
+          args: [-listen=:3081, -data=/data, -web=/app/web/dist, -static=/app/web/public, -history, -retention]
+          ports:
+            - {name: http, containerPort: 3081}
+          env:
+            - {name: FORCE_HTTPS, value: 'true'}
+            - {name: MIKRODASH_ORIGINS, value: mikrodash.lab.giobadillo.dev}
+            - name: DATA_SECRET
+              valueFrom:
+                secretKeyRef: {name: mikrodash-credentials, key: data-secret}
+          # /healthz depends on router connectivity; don't drop the UI if a router is down.
+          readinessProbe:
+            httpGet: {path: /api/auth/status, port: http}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          resources:
+            requests: {cpu: 50m, memory: 64Mi}
+            limits: {memory: 256Mi}
+          volumeMounts:
+            - {name: data, mountPath: /data}
+            - {name: tmp, mountPath: /tmp}
+      volumes:
+        - name: tmp
+          emptyDir: {sizeLimit: 32Mi}
+  volumeClaimTemplates:
+    - metadata: {name: data}
+      spec:
+        accessModes: [ReadWriteOnce]
+        storageClassName: local-path
+        resources:
+          requests: {storage: 2Gi}
+---
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: mikrodash
+spec:
+  entryPoints: [websecure]
+  routes:
+    - kind: Rule
+      match: Host(`mikrodash.lab.giobadillo.dev`)
+      services:
+        - {name: mikrodash, port: 3081}
+  tls:
+    secretName: grafana-ingress-tls
