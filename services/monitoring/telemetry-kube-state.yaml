@@ -81,8 +81,6 @@ spec:
   ingress:
     - from:
         - podSelector:
-            matchLabels: {app: telemetry-prometheus}
-        - podSelector:
             matchLabels: {app: telemetry-victoria}
       ports:
         - {protocol: TCP, port: 8080}

@@ -21,7 +21,7 @@ En **Explore** también están las tres fuentes:
 
 | Fuente | Qué recoge | Retención objetivo |
 |---|---|---|
-| Prometheus | Hardware del nodo mediante Alloy, uso de contenedores mediante kubelet/cAdvisor con TLS y RBAC, estado de pods mediante kube-state-metrics, métricas de API de Kubernetes y Traefik | 7 días o 5 GB de bloques, lo que ocurra antes |
+| VictoriaMetrics | Hardware del nodo mediante Alloy (remote write), uso de contenedores mediante kubelet/cAdvisor con TLS y RBAC, estado de pods mediante kube-state-metrics, métricas de API de Kubernetes y Traefik | 7 días |
 | Loki | `stdout`/`stderr` de pods y journal de systemd mediante un Alloy por nodo Linux; los logs nuevos de pods se recogen a partir del despliegue | 72 h |
 | Tempo | Trazas OTLP de Traefik (muestreo al 20%) y de servicios instrumentados | 48 h |
 
@@ -31,7 +31,9 @@ Kubernetes no produce trazas automáticas de todos los nodos/pods. Para una app 
 
 Los backends de telemetría son internos; Grafana conserva el SSO. Cada backend tiene una réplica y un PVC `local-path`; no hay alta disponibilidad ni replicación. Esos tamaños de PVC no son cuotas en `local-path`: vigila el disco, en especial con logs de alto volumen. La retención de Loki y Tempo es asíncrona. Alloy lee el journal y los archivos CRI del host con montajes de solo lectura, sin token de Kubernetes; sus posiciones están en `/var/lib/homelab-alloy` de cada nodo. Protege Grafana: sus usuarios autorizados pueden consultar logs que incluyan datos sensibles.
 
-`apps/traefik-telemetry.yaml` aplica un `HelmChartConfig` al Traefik de K3s; el controlador Helm realiza el rollout. Para aplicar cambios a las configuraciones de Prometheus, Loki, Tempo, Alloy o al aprovisionamiento de fuentes de Grafana, reinicia el workload correspondiente después de sincronizar su ConfigMap.
+VictoriaMetrics single-node escucha solo en `victoria-metrics.monitoring.svc:8428` y escribe en `data-telemetry-victoria-0`. Grafana y Perses conservan las referencias anteriores de sus fuentes (API compatible con Prometheus), por lo que sus dashboards no necesitan reconfigurarse. El historial se importó por remote read con `vmctl`; se conservó el PVC original `data-telemetry-prometheus-0` sin el StatefulSet anterior. Para recuperar su configuración, consulta el commit `6085b9d`.
+
+`apps/traefik-telemetry.yaml` aplica un `HelmChartConfig` al Traefik de K3s; el controlador Helm realiza el rollout. Los cambios en `victoria-scrape.yaml` crean un ConfigMap versionado y provocan un rollout de VictoriaMetrics. Para cambios en Loki, Tempo, Alloy o en fuentes de Grafana, reinicia el workload correspondiente cuando su ConfigMap ya se haya sincronizado.
 
 ## Conectar Technitium
 
