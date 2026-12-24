@@ -40,3 +40,9 @@ spec:
       ports:
         - {protocol: TCP, port: 4317}
         - {protocol: TCP, port: 4318}
+    - from:
+        - namespaceSelector: {}
+          podSelector:
+            matchLabels: {homelab.giobadillo.dev/zipkin: enabled}
+      ports:
+        - {protocol: TCP, port: 9411}

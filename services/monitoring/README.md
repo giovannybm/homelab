@@ -25,11 +25,13 @@ En **Explore** también están las tres fuentes:
 |---|---|---|
 | VictoriaMetrics | Hardware del nodo mediante Alloy (remote write), uso de contenedores mediante kubelet/cAdvisor con TLS y RBAC, estado de pods mediante kube-state-metrics, métricas de API de Kubernetes y Traefik | 7 días |
 | Loki | `stdout`/`stderr` de pods y journal de systemd mediante un Alloy por nodo Linux; los logs nuevos de pods se recogen a partir del despliegue | 72 h |
-| Tempo | Trazas OTLP de Traefik (muestreo al 20%) y de servicios instrumentados | 48 h |
+| Tempo | Trazas OTLP de Traefik (muestreo al 20%) y trazas OTLP o Zipkin v2 de servicios instrumentados | 48 h |
 
 Consultas de ejemplo: PromQL `up` o `node_memory_MemAvailable_bytes`; LogQL `{job="systemd-journal",unit="k3s.service"}` o `{job="kubernetes-pods",namespace="monitoring"}`; TraceQL `{ resource.service.name = "traefik" }`.
 
 Kubernetes no produce trazas automáticas de todos los nodos/pods. Para una app instrumentada, define `OTEL_SERVICE_NAME`, `OTEL_EXPORTER_OTLP_ENDPOINT=http://tempo.monitoring.svc.cluster.local:4318` y `OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf` (o `:4317` y `grpc`). La NetworkPolicy autoriza OTLP a Traefik y a pods etiquetados `homelab.giobadillo.dev/otlp=enabled`. Usa instrumentación OpenTelemetry para producir spans y propagar `traceparent`; nunca envíes credenciales o cuerpos HTTP sensibles como atributos.
+
+Para un exportador Zipkin v2, configura `http://tempo.monitoring.svc.cluster.local:9411/api/v2/spans` y añade `homelab.giobadillo.dev/zipkin: enabled` a `spec.template.metadata.labels` del workload emisor. El puerto es interno, usa HTTP sin autenticación propia y su acceso está limitado por NetworkPolicy. Consulta las trazas en Grafana → Explore → Tempo; no se necesita un servidor Zipkin aparte.
 
 Los backends de telemetría son internos; Grafana conserva el SSO. Cada backend tiene una réplica y un PVC `local-path`; no hay alta disponibilidad ni replicación. Esos tamaños de PVC no son cuotas en `local-path`: vigila el disco, en especial con logs de alto volumen. La retención de Loki y Tempo es asíncrona. Alloy lee el journal y los archivos CRI del host con montajes de solo lectura, sin token de Kubernetes; sus posiciones están en `/var/lib/homelab-alloy` de cada nodo. Protege Grafana: sus usuarios autorizados pueden consultar logs que incluyan datos sensibles.
 

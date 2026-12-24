@@ -68,6 +68,7 @@ spec:
     - {name: http, port: 3200}
     - {name: otlp-grpc, port: 4317}
     - {name: otlp-http, port: 4318}
+    - {name: zipkin, port: 9411, targetPort: zipkin}
 ---
 apiVersion: apps/v1
 kind: StatefulSet
@@ -97,6 +98,7 @@ spec:
             - {name: http, containerPort: 3200}
             - {name: otlp-grpc, containerPort: 4317}
             - {name: otlp-http, containerPort: 4318}
+            - {name: zipkin, containerPort: 9411}
           readinessProbe:
             httpGet: {path: /ready, port: http}
           securityContext:

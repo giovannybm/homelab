@@ -48,6 +48,8 @@ data:
               endpoint: 0.0.0.0:4317
             http:
               endpoint: 0.0.0.0:4318
+        zipkin:
+          endpoint: 0.0.0.0:9411
     compactor:
       compaction:
         block_retention: 48h
