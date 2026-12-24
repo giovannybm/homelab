@@ -1,0 +1,60 @@
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: victoria-ui-root-redirect
+spec:
+  redirectRegex:
+    regex: ^https://victoria\.lab\.giobadillo\.dev/?$
+    replacement: https://victoria.lab.giobadillo.dev/vmui/
+    permanent: false
+---
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: victoria-ui
+spec:
+  entryPoints: [websecure]
+  routes:
+    - match: Host(`victoria.lab.giobadillo.dev`) && Path(`/`)
+      kind: Rule
+      middlewares:
+        - {name: victoria-ui-root-redirect}
+      services:
+        - {name: victoria-ui, port: 4180}
+    - match: Host(`victoria.lab.giobadillo.dev`) && PathPrefix(`/oauth2`)
+      kind: Rule
+      services:
+        - {name: victoria-ui, port: 4180}
+    - match: Host(`victoria.lab.giobadillo.dev`) && PathPrefix(`/vmui`)
+      kind: Rule
+      services:
+        - {name: victoria-ui, port: 4180}
+    - match: >-
+        Host(`victoria.lab.giobadillo.dev`) && (
+        Path(`/api/v1/query`) ||
+        Path(`/api/v1/query_range`) ||
+        Path(`/api/v1/query_exemplars`) ||
+        Path(`/api/v1/series`) ||
+        Path(`/api/v1/labels`) ||
+        PathPrefix(`/api/v1/label/`) ||
+        Path(`/api/v1/metadata`) ||
+        Path(`/api/v1/rules`) ||
+        Path(`/api/v1/alerts`) ||
+        Path(`/api/v1/targets`) ||
+        Path(`/api/v1/status/tsdb`) ||
+        Path(`/api/v1/status/top_queries`) ||
+        Path(`/api/v1/status/active_queries`) ||
+        Path(`/api/v1/status/metric_names_stats`) ||
+        Path(`/api/v1/status/buildinfo`) ||
+        Path(`/expand-with-exprs`) ||
+        Path(`/prettify-query`) ||
+        Path(`/metric-relabel-debug`) ||
+        Path(`/retention-filters-debug`) ||
+        Path(`/downsampling-filters-debug`)
+        )
+      kind: Rule
+      services:
+        - {name: victoria-ui, port: 4180}
+  tls:
+    # El Secret lo administra homelab-acme y contiene el wildcard de la LAN.
+    secretName: grafana-ingress-tls
