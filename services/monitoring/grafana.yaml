@@ -14,7 +14,7 @@ spec:
       labels:
         app: grafana
       annotations:
-        homelab.giobadillo.dev/datasource-revision: victoria-v3
+        homelab.giobadillo.dev/datasource-revision: victorialogs-v1
     spec:
       automountServiceAccountToken: false
       enableServiceLinks: false
@@ -84,6 +84,8 @@ spec:
               value: 'true'
             - name: GF_ANALYTICS_REPORTING_ENABLED
               value: 'false'
+            - name: GF_PLUGINS_PREINSTALL_SYNC
+              value: victoriametrics-logs-datasource@0.36.1
             - name: GF_DATABASE_TYPE
               value: postgres
             - name: GF_DATABASE_HOST

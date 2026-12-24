@@ -91,7 +91,8 @@ data:
 
     loki.write "local" {
       endpoint {
-        url = "http://loki.monitoring.svc:3100/loki/api/v1/push"
+        // VictoriaLogs accepts the Loki push protocol; keep existing labels as log fields.
+        url = "http://victoria-logs.monitoring.svc:9428/insert/loki/api/v1/push?_stream_fields=job,node,namespace"
       }
     }
   host-metrics.sh: |
@@ -142,7 +143,7 @@ spec:
     metadata:
       labels: {app: telemetry-alloy}
       annotations:
-        homelab.giobadillo.dev/config-revision: victoria-remote-write-v1
+        homelab.giobadillo.dev/config-revision: victorialogs-v1
     spec:
       automountServiceAccountToken: false
       enableServiceLinks: false
