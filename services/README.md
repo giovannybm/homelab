@@ -4,6 +4,7 @@
 - [Grafana y observabilidad](monitoring/README.md)
 - [MikroDash](mikrodash/README.md)
 - [Perses](perses/README.md)
+- [VictoriaLogs UI](logs-ui/README.md)
 - [VictoriaMetrics UI (VMUI)](victoria-ui/README.md)
 - [ZITADEL](zitadel/README.md)
 
