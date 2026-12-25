@@ -29,7 +29,9 @@ spec:
         Host(`logs.lab.giobadillo.dev`) && (
         PathPrefix(`/select/vmui`) ||
         PathPrefix(`/select/logsql/`) ||
-        Path(`/select/active_queries`)
+        Path(`/select/active_queries`) ||
+        Path(`/select/tenant_ids`) ||
+        Path(`/select/buildinfo`)
         )
       kind: Rule
       services:
