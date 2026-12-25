@@ -14,6 +14,7 @@ In Grafana, open the **Homelab** folder:
 - [External CoreDNS: DNS activity](https://grafana.lab.giobadillo.dev/d/homelab-coredns): DNS audit logs, top queried and blocked domains, and metrics for query rates, response codes, p95 latency, and cache hits.
 - [K3s: Node details](https://grafana.lab.giobadillo.dev/d/homelab-nodes): per-core CPU usage and frequency, RAM and swap, PSI, per-interface network traffic, temperature, fan, and disk metrics.
 - [K3s: Pod details](https://grafana.lab.giobadillo.dev/d/homelab-pods): node, namespace, and pod filters for CPU, memory, network traffic, resource limits, restarts, and Kubernetes status.
+- [K3s: Nodes and pods](https://grafana.lab.giobadillo.dev/d/homelab-k3s): overview of node and pod metrics and logs.
 
 The dashboards refresh every 30 seconds. Sensors and pressure metrics depend on the hardware and kernel; missing data doesn't mean zero. To avoid confusing Alloy traffic with host traffic, the sidecar reads the actual counters from `/sys/class/net` and skips loopback and the most common ephemeral interfaces. The disk space panel shows only the filesystem that contains `/var/lib/homelab-alloy`, not PVC quotas. Pod traffic is measured per network namespace, not per container.
 
