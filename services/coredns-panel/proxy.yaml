@@ -1,0 +1,92 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: coredns-panel
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: coredns-panel}
+  template:
+    metadata:
+      labels: {app: coredns-panel}
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        fsGroup: 65532
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: caddy
+          image: docker.io/library/caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+          args: [caddy, run, --config, /etc/caddy/Caddyfile, --adapter, caddyfile]
+          env:
+            - name: PANEL_PASSWORD_HASH
+              valueFrom:
+                secretKeyRef: {name: coredns-panel-credentials, key: password-hash}
+          ports:
+            - {name: http, containerPort: 8080}
+          readinessProbe:
+            tcpSocket: {port: http}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          resources:
+            requests: {cpu: 20m, memory: 24Mi}
+            limits: {cpu: 500m, memory: 128Mi}
+          volumeMounts:
+            - {name: caddyfile, mountPath: /etc/caddy, readOnly: true}
+            - {name: data, mountPath: /data}
+            - {name: config, mountPath: /config}
+      volumes:
+        - name: caddyfile
+          configMap: {name: coredns-panel-config}
+        - name: data
+          emptyDir: {sizeLimit: 16Mi}
+        - name: config
+          emptyDir: {sizeLimit: 16Mi}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: coredns-panel
+spec:
+  selector: {app: coredns-panel}
+  ports:
+    - {name: http, port: 8080, targetPort: http}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: coredns-panel
+spec:
+  podSelector:
+    matchLabels: {app: coredns-panel}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: kube-system}
+          podSelector:
+            matchLabels: {app.kubernetes.io/name: traefik}
+      ports:
+        - {protocol: TCP, port: 8080}
+  # No upstream access while the destination is unverified.
+  egress: []
+---
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: coredns-panel
+spec:
+  entryPoints: [websecure]
+  routes:
+    - kind: Rule
+      match: Host(`coredns.lab.giobadillo.dev`)
+      services:
+        - {name: coredns-panel, port: 8080}
+  tls:
+    secretName: grafana-ingress-tls

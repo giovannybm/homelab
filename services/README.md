@@ -1,6 +1,6 @@
 # Servicios
 
-- [CoreDNS](coredns/README.md)
+- [Proxy del panel de CoreDNS](coredns-panel/README.md)
 - [Grafana y observabilidad](monitoring/README.md)
 - [MikroDash](mikrodash/README.md)
 - [Perses](perses/README.md)

@@ -1,43 +1,43 @@
 apiVersion: argoproj.io/v1alpha1
 kind: AppProject
 metadata:
-  name: homelab-coredns
+  name: homelab-coredns-panel
   namespace: argocd
 spec:
-  description: CoreDNS dedicado en la LAN con métricas en VictoriaMetrics
   sourceRepos:
     - https://github.com/giovannybm/homelab.git
-  clusterResourceWhitelist:
-    - {group: '', kind: Namespace}
   destinations:
     - server: https://kubernetes.default.svc
-      namespace: coredns
+      namespace: monitoring
   namespaceResourceWhitelist:
     - {group: '', kind: ConfigMap}
+    - {group: '', kind: Secret}
     - {group: '', kind: Service}
     - {group: apps, kind: Deployment}
     - {group: networking.k8s.io, kind: NetworkPolicy}
+    - {group: traefik.io, kind: IngressRoute}
 ---
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
-  name: coredns
+  name: coredns-panel
   namespace: argocd
 spec:
-  project: homelab-coredns
+  project: homelab-coredns-panel
   source:
     repoURL: https://github.com/giovannybm/homelab.git
     targetRevision: main
-    path: services/coredns
+    path: services/coredns-panel
+    plugin:
+      name: homelab-sops-v1
   destination:
     server: https://kubernetes.default.svc
-    namespace: coredns
+    namespace: monitoring
   syncPolicy:
     automated:
       enabled: true
       selfHeal: true
       prune: false
     syncOptions:
-      - CreateNamespace=true
       - ServerSideApply=true
       - FailOnSharedResource=true

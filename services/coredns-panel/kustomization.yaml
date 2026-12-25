@@ -1,0 +1,11 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: monitoring
+resources:
+  - proxy.yaml
+configMapGenerator:
+  - name: coredns-panel-config
+    files: [Caddyfile]
+generatorOptions:
+  annotations:
+    argocd.argoproj.io/sync-wave: '-1'
