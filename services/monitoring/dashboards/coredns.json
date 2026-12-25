@@ -4,7 +4,7 @@
   "description": "Actividad DNS de CoreDNS externo combinando logs de auditoría (VictoriaLogs, event:=\"dns_query\") y métricas Prometheus (VictoriaMetrics, job=\"coredns-external\").",
   "tags": ["homelab", "dns", "coredns"],
   "schemaVersion": 39,
-  "version": 3,
+  "version": 4,
   "editable": false,
   "refresh": "30s",
   "time": {"from": "now-1h", "to": "now"},
@@ -134,14 +134,14 @@
     },
     {
       "id": 6,
-      "title": "Top 10 dominios consultados",
+      "title": "Top 10 dominios resueltos (NOERROR)",
       "type": "bargauge",
       "gridPos": {"x": 0, "y": 5, "w": 12, "h": 9},
       "datasource": {"type": "victoriametrics-logs-datasource", "uid": "homelab-victorialogs"},
       "fieldConfig": {
         "defaults": {
           "unit": "short",
-          "color": {"mode": "fixed", "fixedColor": "blue"}
+          "color": {"mode": "fixed", "fixedColor": "green"}
         }
       },
       "options": {
@@ -154,7 +154,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "event:=\"dns_query\" | stats by (_msg) count() as consultas | sort by (consultas) desc | limit 10",
+          "expr": "event:=\"dns_query\" AND decision:=\"passed\" AND rcode:=\"NOERROR\" | stats by (_msg) count() as consultas | sort by (consultas) desc | limit 10",
           "queryType": "stats",
           "editorMode": "code",
           "legendFormat": "{{_msg}}"
