@@ -4,7 +4,7 @@
   "description": "CoreDNS health and live rates from VictoriaMetrics, with traffic counts and rankings for the selected time range from VictoriaLogs.",
   "tags": ["homelab", "dns", "coredns"],
   "schemaVersion": 39,
-  "version": 6,
+  "version": 7,
   "editable": false,
   "refresh": "30s",
   "time": {"from": "now-1h", "to": "now"},
@@ -58,7 +58,7 @@
       "type": "stat",
       "gridPos": {"x": 12, "y": 1, "w": 5, "h": 4},
       "datasource": {"type": "prometheus", "uid": "homelab-prometheus"},
-      "fieldConfig": {"defaults": {"unit": "short", "decimals": 0, "color": {"mode": "fixed", "fixedColor": "purple"}}},
+      "fieldConfig": {"defaults": {"unit": "none", "decimals": 0, "color": {"mode": "fixed", "fixedColor": "purple"}}},
       "options": {"graphMode": "none"},
       "targets": [{"refId": "A", "expr": "sum(coredns_dnsaudit_rules{job=\"coredns-external\",source=~\"hagezi|manual\"})", "instant": true, "range": false}]
     },
@@ -314,12 +314,32 @@
     {
       "id": 27,
       "title": "Latest 100 DNS queries",
-      "description": "Newest audit events within the selected time range. Each line shows the domain, query type, response code, policy decision, client IP, and duration. Expand a line for policy details when available.",
-      "type": "logs",
+      "description": "Newest CoreDNS audit events within the selected time range, with one row per query.",
+      "type": "table",
       "gridPos": {"x": 0, "y": 54, "w": 24, "h": 13},
       "datasource": {"type": "victoriametrics-logs-datasource", "uid": "homelab-victorialogs"},
-      "options": {"showTime": true, "wrapLogMessage": true, "sortOrder": "Descending", "dedupStrategy": "none", "enableLogDetails": true},
-      "targets": [{"refId": "A", "expr": "event:=\"dns_query\" | sort by (_time) desc limit 100 | copy _msg as domain | format \"<domain> · <qtype> · <rcode> · <decision> · client <client_ip> · <duration_us> µs\" as _msg | fields _time, _msg, domain, qtype, rcode, decision, client_ip, duration_us, policy_source, rule", "queryType": "instant", "editorMode": "code", "maxLines": 100}]
+      "options": {"showHeader": true, "sortBy": [{"displayName": "Time", "desc": true}]},
+      "transformations": [
+        {
+          "id": "extractFields",
+          "options": {
+            "source": "labels",
+            "format": "json",
+            "replace": true,
+            "keepTime": true,
+            "jsonPaths": [{"path": "domain"}, {"path": "qtype"}, {"path": "rcode"}, {"path": "decision"}, {"path": "client_ip"}, {"path": "duration_us"}]
+          }
+        },
+        {"id": "convertFieldType", "options": {"conversions": [{"targetField": "duration_us", "destinationType": "number"}]}},
+        {
+          "id": "organize",
+          "options": {
+            "indexByName": {"Time": 0, "domain": 1, "qtype": 2, "rcode": 3, "decision": 4, "client_ip": 5, "duration_us": 6},
+            "renameByName": {"domain": "Domain", "qtype": "Query type", "rcode": "Response code", "decision": "Decision", "client_ip": "Client IP", "duration_us": "Duration (µs)"}
+          }
+        }
+      ],
+      "targets": [{"refId": "A", "expr": "event:=\"dns_query\" | sort by (_time) desc limit 100 | copy _msg as domain | fields _time, _msg, domain, qtype, rcode, decision, client_ip, duration_us", "queryType": "instant", "editorMode": "code", "maxLines": 100}]
     }
   ]
 }
