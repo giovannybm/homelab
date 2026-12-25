@@ -1,11 +1,11 @@
-# Proxy del panel de CoreDNS
+# CoreDNS panel proxy
 
-Traefik publica `https://coredns.lab.giobadillo.dev/` con el certificado wildcard de la LAN. Caddy exige Basic Auth; el usuario es `admin` y la contraseña se guarda en `~/.config/homelab/coredns-panel-admin-password` en el equipo de administración.
+Traefik serves `https://coredns.lab.giobadillo.dev/` with the LAN wildcard certificate. Caddy requires Basic Auth. The username is `admin`, and the password is stored in `~/.config/homelab/coredns-panel-admin-password` on the administration workstation.
 
-Caddy conecta a `http://172.10.0.3:8443` y envía `Host: coredns.lab.giobadillo.dev`, `X-Forwarded-Proto: https` y el token protegido con SOPS en `X-CoreDNS-Admin-Proxy-Token`. No reenvía `Authorization`. La política de red permite salida solo a ese destino TCP. El tramo Caddy → panel usa HTTP sin cifrar; el MikroTik debe enrutar ese destino internamente, no por la WAN.
+Caddy connects to `http://172.10.0.3:8443` and sends `Host: coredns.lab.giobadillo.dev`, `X-Forwarded-Proto: https`, and the SOPS-protected token in `X-CoreDNS-Admin-Proxy-Token`. It doesn't forward `Authorization`. The network policy allows outbound TCP only to that destination. The connection from Caddy to the panel uses unencrypted HTTP; the MikroTik must route it internally, not over the WAN.
 
-Un `502` con credenciales válidas indica que Caddy no pudo obtener respuesta del panel. Si la conexión TCP se rechaza o expira, comprueba que el puerto esté accesible desde K3s: el panel solo puede validar `Host` una vez establecida la conexión.
+A `502` with valid credentials means Caddy couldn't get a response from the panel. If the TCP connection is refused or times out, verify that K3s can reach the port. The panel can validate `Host` only after the connection is established.
 
-Caddy devuelve `Referrer-Policy: same-origin` para que el formulario nativo envíe `Origin: https://coredns.lab.giobadillo.dev` al guardar. No se modifica la cabecera `Origin` de las peticiones y el panel mantiene su validación de origen.
+Caddy returns `Referrer-Policy: same-origin` so the native form sends `Origin: https://coredns.lab.giobadillo.dev` when you save changes. Caddy doesn't modify the request's `Origin` header, and the panel still validates it.
 
-Esta app no ejecuta CoreDNS ni modifica el DNS interno de K3s.
+This application doesn't run CoreDNS or change internal K3s DNS.

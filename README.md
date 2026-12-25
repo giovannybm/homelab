@@ -1,37 +1,37 @@
 # Homelab GitOps
 
-Clúster de un nodo: Orange Pi 3B (`orangepi3b`, ARM64), `10.0.0.10`, con K3s, Traefik y almacenamiento `local-path`. Usa imágenes compatibles con `linux/arm64`.
+Single-node cluster: Orange Pi 3B (`orangepi3b`, ARM64) at `10.0.0.10`, running K3s, Traefik, and `local-path` storage. Use images compatible with `linux/arm64`.
 
-- `bootstrap/install-argocd.sh`: instala la versión fijada de Argo CD en el K3s existente, sin reinstalar K3s.
-- `bootstrap/homelab-app.yaml`: aplicación raíz que sincroniza los servicios desde Git.
-- `bootstrap/gitops/`: instalación del plugin SOPS para Argo CD.
-- `bootstrap/acme/`: certificados de Let’s Encrypt con lego y Cloudflare DNS-01.
-- `apps/`: aplicaciones de Argo CD, una por servicio.
-- `services/`: manifiestos, configuraciones de Kustomize o charts de cada servicio.
+- `bootstrap/install-argocd.sh`: installs the pinned version of Argo CD on the existing K3s cluster without reinstalling K3s.
+- `bootstrap/homelab-app.yaml`: root application that syncs services from Git.
+- `bootstrap/gitops/`: installation instructions for the Argo CD SOPS plugin.
+- `bootstrap/acme/`: Let's Encrypt certificates using lego and Cloudflare DNS-01.
+- `apps/`: Argo CD applications, one per service.
+- `services/`: manifests, Kustomize configurations, or Helm charts for each service.
 
-## Acceso a Argo CD
+## Access Argo CD
 
-Mientras no actives el acceso por LAN con [Let's Encrypt y Cloudflare DNS‑01](bootstrap/acme/README.md), abre el túnel desde tu equipo y mantenlo activo:
+Until you enable LAN access with [Let's Encrypt and Cloudflare DNS-01](bootstrap/acme/README.md), open a tunnel from your workstation and keep it running:
 
 ```bash
 ssh -i ~/.ssh/id_ed25519 -L 127.0.0.1:8443:127.0.0.1:8443 root@10.0.0.10 \
   'k3s kubectl -n argocd port-forward svc/argocd-server 8443:443'
 ```
 
-Abre <https://localhost:8443> (Argo CD usa un certificado autofirmado por defecto). El usuario inicial es `admin`. Si aún no cambiaste la contraseña, recupérala localmente:
+Open <https://localhost:8443> (Argo CD uses a self-signed certificate by default). The initial username is `admin`. If you haven't changed the password yet, retrieve it locally:
 
 ```bash
 ssh -i ~/.ssh/id_ed25519 root@10.0.0.10 \
   'k3s kubectl -n argocd get secret argocd-initial-admin-secret -o jsonpath="{.data.password}" | base64 -d; echo'
 ```
 
-Cambia la contraseña tras el primer acceso. Una vez confirmado que puedes entrar con la nueva contraseña, elimina el Secret inicial:
+Change the password after your first sign-in. Once you've confirmed you can sign in with the new password, delete the initial Secret:
 
 ```bash
 ssh -i ~/.ssh/id_ed25519 root@10.0.0.10 \
   'k3s kubectl -n argocd delete secret argocd-initial-admin-secret'
 ```
 
-## Conectar el repositorio
+## Connect the repository
 
-Sigue la [activación de GitOps](bootstrap/gitops/README.md) para incorporar ZITADEL a Argo CD y descifrar sus secretos con SOPS. Una vez activada la aplicación raíz, los cambios enviados a `main` se sincronizan automáticamente. Restringe quién puede escribir en esa rama y añade las configuraciones de nuevos servicios bajo `services/` y sus aplicaciones bajo `apps/`.
+Follow the [GitOps setup guide](bootstrap/gitops/README.md) to bring ZITADEL under Argo CD management and decrypt its secrets with SOPS. Once the root application is active, changes pushed to `main` sync automatically. Restrict who can write to that branch, put new service configurations under `services/`, and put their applications under `apps/`.

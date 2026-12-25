@@ -1,5 +1,5 @@
 [Unit]
-Description=Emitir o renovar el certificado ACME de Argo CD
+Description=Issue or renew the Argo CD ACME certificate
 Wants=network-online.target
 After=network-online.target k3s.service
 

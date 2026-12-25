@@ -1,6 +1,6 @@
 {
   "uid": "homelab-pods",
-  "title": "K3s: detalle de pods",
+  "title": "K3s: Pod details",
   "tags": [
     "homelab",
     "k3s"
@@ -16,7 +16,7 @@
     "list": [
       {
         "name": "node",
-        "label": "Nodo",
+        "label": "Node",
         "type": "query",
         "datasource": {
           "type": "prometheus",
@@ -104,8 +104,8 @@
     {
       "id": 1,
       "type": "timeseries",
-      "title": "CPU usada por pod",
-      "description": "En cores: 0.5 equivale a la mitad de un núcleo.",
+      "title": "CPU usage per pod",
+      "description": "Measured in CPU cores: 0.5 is half a core.",
       "gridPos": {
         "x": 0,
         "y": 0,
@@ -145,8 +145,8 @@
     {
       "id": 2,
       "type": "timeseries",
-      "title": "Memoria de trabajo por pod",
-      "description": "Working set de cAdvisor. Se excluyen cgroups raíz y contenedores de infraestructura.",
+      "title": "Memory working set per pod",
+      "description": "Working set reported by cAdvisor, excluding root cgroups and infrastructure containers.",
       "gridPos": {
         "x": 12,
         "y": 0,
@@ -186,8 +186,8 @@
     {
       "id": 3,
       "type": "timeseries",
-      "title": "CPU limitada (throttling)",
-      "description": "Porcentaje de periodos CFS limitados por cada contenedor con cuota activa.",
+      "title": "CPU throttling",
+      "description": "Percentage of CFS periods throttled for each container with an active CPU quota.",
       "gridPos": {
         "x": 0,
         "y": 7,
@@ -227,8 +227,8 @@
     {
       "id": 4,
       "type": "timeseries",
-      "title": "Uso de RAM frente al límite",
-      "description": "Solo contenedores que tienen límite de RAM configurado en Kubernetes.",
+      "title": "Memory usage vs. limit",
+      "description": "Only includes containers with a memory limit configured in Kubernetes.",
       "gridPos": {
         "x": 12,
         "y": 7,
@@ -268,8 +268,8 @@
     {
       "id": 5,
       "type": "timeseries",
-      "title": "Red de pods: recepción y envío",
-      "description": "Tráfico por espacio de red del pod, no por contenedor. Se muestran los 12 pods con mayor tráfico en cada sentido.",
+      "title": "Pod network traffic: receive and transmit",
+      "description": "Traffic is measured per pod network namespace, not per container. Shows the 12 pods with the most traffic in each direction.",
       "gridPos": {
         "x": 0,
         "y": 14,
@@ -314,8 +314,8 @@
     {
       "id": 6,
       "type": "timeseries",
-      "title": "Red de pods: paquetes descartados",
-      "description": "Tasas por pod. cAdvisor no ofrece series separadas para todos los modos de red.",
+      "title": "Pod network traffic: dropped packets",
+      "description": "Rates are measured per pod. cAdvisor does not provide separate series for all network modes.",
       "gridPos": {
         "x": 12,
         "y": 14,
@@ -360,8 +360,8 @@
     {
       "id": 7,
       "type": "timeseries",
-      "title": "Pods por fase",
-      "description": "Estado reportado por la API, incluidos pods Completed/Succeeded.",
+      "title": "Pods by phase",
+      "description": "Status reported by the API, including Completed/Succeeded pods.",
       "gridPos": {
         "x": 0,
         "y": 21,
@@ -401,8 +401,8 @@
     {
       "id": 8,
       "type": "timeseries",
-      "title": "Reinicios por pod durante la última hora",
-      "description": "Reinicios de contenedores reportados por Kubernetes. La serie aparece cuando hay un incremento.",
+      "title": "Container restarts per pod in the past hour",
+      "description": "Container restarts reported by Kubernetes. A series appears only when the count increases.",
       "gridPos": {
         "x": 12,
         "y": 21,
@@ -442,8 +442,8 @@
     {
       "id": 9,
       "type": "timeseries",
-      "title": "Pods Running que no están Ready",
-      "description": "Cuenta por namespace; excluye Jobs que ya terminaron.",
+      "title": "Running pods that are not Ready",
+      "description": "Count by namespace, excluding completed Jobs.",
       "gridPos": {
         "x": 0,
         "y": 28,
@@ -483,8 +483,8 @@
     {
       "id": 10,
       "type": "timeseries",
-      "title": "Contenedores en espera",
-      "description": "Razones activas reportadas por Kubernetes, como CrashLoopBackOff e ImagePullBackOff.",
+      "title": "Waiting containers",
+      "description": "Current waiting reasons reported by Kubernetes, such as CrashLoopBackOff and ImagePullBackOff.",
       "gridPos": {
         "x": 12,
         "y": 28,

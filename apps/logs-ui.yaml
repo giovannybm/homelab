@@ -4,7 +4,7 @@ metadata:
   name: homelab-logs-ui
   namespace: argocd
 spec:
-  description: Acceso a VictoriaLogs UI con ZITADEL
+  description: VictoriaLogs UI access through ZITADEL
   sourceRepos:
     - https://github.com/giovannybm/homelab.git
   destinations:

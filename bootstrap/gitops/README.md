@@ -1,12 +1,12 @@
-# GitOps: ZITADEL como aplicación de Argo CD
+# GitOps: ZITADEL as an Argo CD application
 
-`apps/zitadel.yaml` define el destino `zitadel` y el origen `services/zitadel` en `main`. Argo CD aplica los cambios automáticamente y corrige diferencias con el clúster. El borrado automático está desactivado y el PVC de bootstrap tiene protección adicional. El namespace, la clave age y el Secret TLS los prepara el bootstrap, no la aplicación.
+`apps/zitadel.yaml` sets `zitadel` as the destination namespace and `services/zitadel` on `main` as the source. Argo CD applies changes automatically and corrects drift in the cluster. Automatic pruning is disabled, and the bootstrap PVC has additional protection. Bootstrap sets up the namespace, age key, and TLS Secret separately from the application.
 
-## Activación inicial
+## Initial setup
 
-1. La aplicación apunta al repo público `https://github.com/giovannybm/homelab.git`. Argo CD lo lee por HTTPS sin credenciales. Si usas otro remoto, actualiza las referencias en `apps/zitadel.yaml` y `bootstrap/homelab-app.yaml`.
-2. En el nodo, aplica `services/zitadel/namespace.yaml` si el namespace aún no existe. Conserva la base de datos, los PVC y el certificado actuales. No reinstales ZITADEL para incorporarlo a Argo CD.
-3. Desde tu equipo, instala la clave age fuera de Git como Secret de Kubernetes. Solo el contenedor de SOPS la monta:
+1. The application points to the public repository `https://github.com/giovannybm/homelab.git`. Argo CD reads it over HTTPS without credentials. If you use a different remote, update the references in `apps/zitadel.yaml` and `bootstrap/homelab-app.yaml`.
+2. On the node, apply `services/zitadel/namespace.yaml` if the namespace doesn't exist yet. Keep the existing database, PVCs, and certificate. Don't reinstall ZITADEL to bring it under Argo CD management.
+3. From your workstation, install the age key as a Kubernetes Secret without adding it to Git. Only the SOPS container mounts it:
 
    ```bash
    ssh -i ~/.ssh/id_ed25519 root@10.0.0.10 \
@@ -14,7 +14,7 @@
      < "$HOME/.config/sops/age/homelab-pq.txt"
    ```
 
-4. Desde la raíz del repo local, instala el plugin y espera al rollout del repo-server:
+4. From the root of your local repository, install the plugin and wait for the repo-server rollout:
 
    ```bash
    ssh -i ~/.ssh/id_ed25519 root@10.0.0.10 \
@@ -24,12 +24,12 @@
      < bootstrap/gitops/repo-server-patch.yaml
    ```
 
-5. Aplica `bootstrap/homelab-app.yaml` una vez. La aplicación raíz sincroniza el directorio `apps/` y crea `zitadel`. Comprueba que figure como `Synced` y `Healthy` y que `postgres-0` siga usando su PVC existente.
+5. Apply `bootstrap/homelab-app.yaml` once. The root application syncs the `apps/` directory and creates the `zitadel` application. Verify that it is `Synced` and `Healthy` and that `postgres-0` still uses its existing PVC.
 
-Después, haz commit y push para desplegar cambios. El plugin ejecuta `kustomize build` y agrega el Secret descifrado con SOPS; no ejecuta scripts del repositorio. No incluyas el Secret cifrado en los `resources` de Kustomize. Verifica cada primer despliegue y conserva copias de la base de datos y de la clave age.
+Then commit and push to deploy changes. The plugin runs `kustomize build` and appends the Secret decrypted by SOPS; it doesn't run repository scripts. Don't include the encrypted Secret in Kustomize `resources`. Verify each initial deployment and keep backups of the database and the age key.
 
-## Seguridad y límites
+## Security and limitations
 
-- Cualquiera puede clonar el repo, pero solo los cambios incorporados a `main` se despliegan. Revisa cambios externos antes de fusionarlos. Restringe quién puede escribir en `main` y quién puede leer Secrets o manifiestos generados en Argo CD. Los Secrets en Git están cifrados; los descifrados llegan al clúster y el renderizado puede pasar por la caché de Argo CD.
-- La reinicialización de PostgreSQL, la rotación de sus credenciales y las migraciones de datos siguen siendo operaciones explícitas. GitOps no sustituye las copias de seguridad.
-- El TLS de la LAN sigue a cargo del timer de lego. No se sube ningún certificado privado a Git.
+- Anyone can clone the repository, but only changes merged into `main` are deployed. Review external changes before merging them. Restrict who can write to `main` and who can read Secrets or generated manifests in Argo CD. Secrets in Git are encrypted; decrypted Secrets reach the cluster, and rendered manifests may pass through Argo CD's cache.
+- Reinitializing PostgreSQL, rotating its credentials, and migrating data still require explicit action. GitOps doesn't replace backups.
+- The lego timer still manages LAN TLS. No private certificates are committed to Git.

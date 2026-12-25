@@ -1,5 +1,5 @@
 [Unit]
-Description=Comprobar a diario si hay que renovar el certificado de Argo CD
+Description=Check daily whether the Argo CD certificate needs renewal
 
 [Timer]
 OnCalendar=daily

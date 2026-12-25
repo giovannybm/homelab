@@ -4,7 +4,7 @@ metadata:
   name: homelab-zitadel
   namespace: argocd
 spec:
-  description: ZITADEL y su PostgreSQL en el namespace zitadel
+  description: ZITADEL and its PostgreSQL database in the zitadel namespace
   sourceRepos:
     - https://github.com/giovannybm/homelab.git
   destinations:

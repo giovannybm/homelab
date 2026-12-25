@@ -1,6 +1,6 @@
 {
   "uid": "homelab-nodes",
-  "title": "K3s: detalle de nodos",
+  "title": "K3s: Node details",
   "tags": [
     "homelab",
     "k3s"
@@ -16,7 +16,7 @@
     "list": [
       {
         "name": "node",
-        "label": "Nodo",
+        "label": "Node",
         "type": "query",
         "datasource": {
           "type": "prometheus",
@@ -48,8 +48,8 @@
     {
       "id": 1,
       "type": "timeseries",
-      "title": "CPU total y por núcleo",
-      "description": "Tiempo no ocioso del CPU del host.",
+      "title": "Total and per-core CPU usage",
+      "description": "Non-idle CPU time on the host.",
       "gridPos": {
         "x": 0,
         "y": 0,
@@ -94,8 +94,8 @@
     {
       "id": 2,
       "type": "timeseries",
-      "title": "Frecuencia del CPU",
-      "description": "La disponibilidad depende de cpufreq y del driver del nodo.",
+      "title": "CPU frequency",
+      "description": "Availability depends on cpufreq and the node's driver.",
       "gridPos": {
         "x": 12,
         "y": 0,
@@ -135,8 +135,8 @@
     {
       "id": 3,
       "type": "timeseries",
-      "title": "RAM y swap",
-      "description": "RAM usada = total menos disponible; no cuenta la caché recuperable como usada.",
+      "title": "RAM and swap",
+      "description": "Used RAM is total RAM minus available RAM. Reclaimable cache does not count as used.",
       "gridPos": {
         "x": 0,
         "y": 7,
@@ -169,25 +169,25 @@
         {
           "refId": "A",
           "expr": "node_memory_MemTotal_bytes{node=~\"${node:regex}\"} - node_memory_MemAvailable_bytes{node=~\"${node:regex}\"}",
-          "legendFormat": "{{node}} RAM usada"
+          "legendFormat": "{{node}} RAM used"
         },
         {
           "refId": "B",
           "expr": "node_memory_MemAvailable_bytes{node=~\"${node:regex}\"}",
-          "legendFormat": "{{node}} RAM disponible"
+          "legendFormat": "{{node}} RAM available"
         },
         {
           "refId": "C",
           "expr": "node_memory_SwapTotal_bytes{node=~\"${node:regex}\"} - node_memory_SwapFree_bytes{node=~\"${node:regex}\"}",
-          "legendFormat": "{{node}} swap usada"
+          "legendFormat": "{{node}} swap used"
         }
       ]
     },
     {
       "id": 4,
       "type": "timeseries",
-      "title": "Presión de CPU, memoria y E/S (PSI)",
-      "description": "Tiempo en que al menos una tarea espera recursos. Requiere soporte PSI en el kernel.",
+      "title": "CPU, memory, and I/O pressure (PSI)",
+      "description": "Time during which at least one task waits for resources. Requires kernel PSI support.",
       "gridPos": {
         "x": 12,
         "y": 7,
@@ -230,15 +230,15 @@
         {
           "refId": "C",
           "expr": "100 * rate(node_pressure_io_waiting_seconds_total{node=~\"${node:regex}\"}[$__rate_interval])",
-          "legendFormat": "{{node}} E/S"
+          "legendFormat": "{{node}} I/O"
         }
       ]
     },
     {
       "id": 5,
       "type": "timeseries",
-      "title": "Tráfico por interfaz del nodo",
-      "description": "Tráfico real del host. Interfaces físicas y puentes se muestran por separado: no se suman porque podrían contar los mismos paquetes.",
+      "title": "Network traffic by node interface",
+      "description": "Actual host traffic. Physical interfaces and bridges are shown separately because adding them together could count the same packets twice.",
       "gridPos": {
         "x": 0,
         "y": 14,
@@ -283,8 +283,8 @@
     {
       "id": 6,
       "type": "timeseries",
-      "title": "Descartes y errores de red",
-      "description": "Contadores del driver Linux por interfaz, convertidos a eventos por segundo.",
+      "title": "Network drops and errors",
+      "description": "Per-interface Linux driver counters, converted to events per second.",
       "gridPos": {
         "x": 12,
         "y": 14,
@@ -317,30 +317,30 @@
         {
           "refId": "A",
           "expr": "rate(homelab_node_network_receive_dropped_total{node=~\"${node:regex}\"}[$__rate_interval])",
-          "legendFormat": "{{node}} {{device}} RX descartados"
+          "legendFormat": "{{node}} {{device}} RX drops"
         },
         {
           "refId": "B",
           "expr": "rate(homelab_node_network_transmit_dropped_total{node=~\"${node:regex}\"}[$__rate_interval])",
-          "legendFormat": "{{node}} {{device}} TX descartados"
+          "legendFormat": "{{node}} {{device}} TX drops"
         },
         {
           "refId": "C",
           "expr": "rate(homelab_node_network_receive_errors_total{node=~\"${node:regex}\"}[$__rate_interval])",
-          "legendFormat": "{{node}} {{device}} RX errores"
+          "legendFormat": "{{node}} {{device}} RX errors"
         },
         {
           "refId": "D",
           "expr": "rate(homelab_node_network_transmit_errors_total{node=~\"${node:regex}\"}[$__rate_interval])",
-          "legendFormat": "{{node}} {{device}} TX errores"
+          "legendFormat": "{{node}} {{device}} TX errors"
         }
       ]
     },
     {
       "id": 7,
       "type": "timeseries",
-      "title": "Temperatura de sensores",
-      "description": "Linux thermal zones (por ejemplo SoC y GPU de la Orange Pi). Un sensor ausente no se representa como cero.",
+      "title": "Sensor temperatures",
+      "description": "Linux thermal zones, such as the Orange Pi SoC and GPU. Missing sensors are not shown as zero.",
       "gridPos": {
         "x": 0,
         "y": 21,
@@ -380,8 +380,8 @@
     {
       "id": 8,
       "type": "timeseries",
-      "title": "Ventilador: PWM y RPM si existen",
-      "description": "PWM es un nivel de control bruto, no RPM. Las RPM solo aparecen si el hardware reporta tacómetro.",
+      "title": "Fan PWM and RPM (when available)",
+      "description": "PWM is a raw control level, not RPM. RPM is shown only when the hardware reports a tachometer reading.",
       "gridPos": {
         "x": 12,
         "y": 21,
@@ -426,8 +426,8 @@
     {
       "id": 9,
       "type": "timeseries",
-      "title": "Disco: lectura y escritura",
-      "description": "Lectura/escritura por dispositivo de bloques; se excluyen discos virtuales comunes y se muestran unidades completas.",
+      "title": "Disk reads and writes",
+      "description": "Reads and writes for whole block devices. Common virtual disks are excluded.",
       "gridPos": {
         "x": 0,
         "y": 28,
@@ -460,20 +460,20 @@
         {
           "refId": "A",
           "expr": "rate(node_disk_read_bytes_total{node=~\"${node:regex}\",device!~\"loop.*|ram.*|zram.*|mtdblock.*|mmcblk[0-9]+p[0-9]+|nvme[0-9]+n[0-9]+p[0-9]+|[sv]d[a-z]+[0-9]+\"}[$__rate_interval])",
-          "legendFormat": "{{node}} {{device}} lectura"
+          "legendFormat": "{{node}} {{device}} reads"
         },
         {
           "refId": "B",
           "expr": "rate(node_disk_written_bytes_total{node=~\"${node:regex}\",device!~\"loop.*|ram.*|zram.*|mtdblock.*|mmcblk[0-9]+p[0-9]+|nvme[0-9]+n[0-9]+p[0-9]+|[sv]d[a-z]+[0-9]+\"}[$__rate_interval])",
-          "legendFormat": "{{node}} {{device}} escritura"
+          "legendFormat": "{{node}} {{device}} writes"
         }
       ]
     },
     {
       "id": 10,
       "type": "timeseries",
-      "title": "Espacio del filesystem del agente",
-      "description": "Filesystem que contiene /var/lib/homelab-alloy; no equivale a una cuota de PVC ni enumera otros discos.",
+      "title": "Agent filesystem space",
+      "description": "Shows only the filesystem containing /var/lib/homelab-alloy, not PVC quotas or other disks.",
       "gridPos": {
         "x": 12,
         "y": 28,
@@ -506,12 +506,12 @@
         {
           "refId": "A",
           "expr": "homelab_node_disk_size_bytes{node=~\"${node:regex}\"}",
-          "legendFormat": "{{node}} capacidad"
+          "legendFormat": "{{node}} capacity"
         },
         {
           "refId": "B",
           "expr": "homelab_node_disk_available_bytes{node=~\"${node:regex}\"}",
-          "legendFormat": "{{node}} disponible"
+          "legendFormat": "{{node}} available"
         }
       ]
     }

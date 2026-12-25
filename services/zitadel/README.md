@@ -1,18 +1,18 @@
 # ZITADEL
 
-Dos pods en K3s: un pod de ZITADEL (`api` y `login` v2 en el mismo pod) y uno de PostgreSQL 17. El disco de PostgreSQL y el token interno de Login V2 viven en PVC `local-path`. No hay alta disponibilidad, y una actualización de ZITADEL reinicia su único pod.
+K3s runs two pods: one for ZITADEL (`api` and Login V2 in the same pod) and one for PostgreSQL 17. The PostgreSQL data and the internal Login V2 token are stored on `local-path` PVCs. There is no high availability, and updating ZITADEL restarts its only pod.
 
-- Consola: <https://zitadel.lab.giobadillo.dev/ui/console/>.
-- Cuenta principal: `giovanny@lab.giobadillo.dev`. La contraseña aleatoria está en `~/.config/homelab/zitadel-giovanny-password` en el equipo de administración (`0600`).
-- Acceso de emergencia: `admin@zitadel.lab.giobadillo.dev`. La contraseña ya se rotó y está en `~/.config/homelab/zitadel-recovery-password` (`0600`).
-- Integraciones OIDC: [SSO del homelab](../../bootstrap/sso/README.md).
-- DNS: agrega `zitadel.lab.giobadillo.dev → 10.0.0.10` en el DNS de la LAN o en `/etc/hosts`. Traefik usa el wildcard de Let’s Encrypt que renueva `homelab-acme.timer`. La base de datos no se publica en Traefik.
+- Console: <https://zitadel.lab.giobadillo.dev/ui/console/>.
+- Primary account: `giovanny@lab.giobadillo.dev`. The randomly generated password is stored in `~/.config/homelab/zitadel-giovanny-password` on the administration workstation (`0600`).
+- Emergency access: `admin@zitadel.lab.giobadillo.dev`. The password has already been rotated and is stored in `~/.config/homelab/zitadel-recovery-password` (`0600`).
+- OIDC integrations: [Homelab SSO](../../bootstrap/sso/README.md).
+- DNS: add `zitadel.lab.giobadillo.dev → 10.0.0.10` to LAN DNS or `/etc/hosts`. Traefik uses the Let's Encrypt wildcard certificate renewed by `homelab-acme.timer`. The database isn't exposed through Traefik.
 
-## SOPS y despliegue
+## SOPS and deployment
 
-`.sops.yaml` define el destinatario híbrido age (ML-KEM-768 + X25519). `credentials.sops.yaml` contiene solo credenciales cifradas; la clave privada está fuera de Git en `~/.config/sops/age/homelab-pq.txt`. Guarda una copia segura de esa clave fuera del equipo. El despliegue inicial se hizo con descifrado local. La [activación de GitOps](../../bootstrap/gitops/README.md) prepara Argo CD para adoptar el despliegue y descifrar SOPS desde el repositorio. La clave privada no se publica.
+`.sops.yaml` defines the hybrid age recipient (ML-KEM-768 + X25519). `credentials.sops.yaml` contains only encrypted credentials. The private key is kept outside Git in `~/.config/sops/age/homelab-pq.txt`. Keep a secure copy of that key off the workstation. The initial deployment used local decryption. The [GitOps setup guide](../../bootstrap/gitops/README.md) prepares Argo CD to adopt the deployment and decrypt the repository's SOPS-encrypted secrets. The private key isn't published.
 
-Solo para una instalación nueva sin restaurar la DB, la contraseña de bootstrap se puede leer así. No es la contraseña de emergencia vigente:
+Only for a fresh installation that doesn't restore the database, use the following command to read the bootstrap password. This isn't the current emergency password:
 
 ```bash
 SOPS_AGE_KEY_FILE="$HOME/.config/sops/age/homelab-pq.txt" \
@@ -20,7 +20,7 @@ SOPS_AGE_KEY_FILE="$HOME/.config/sops/age/homelab-pq.txt" \
 printf '\n'
 ```
 
-Para instalar o restaurar los manifiestos, crea primero `namespace.yaml` en K3s y descifra el Secret al vuelo:
+To install or restore the manifests, apply `namespace.yaml` in K3s first, then decrypt the Secret on the fly:
 
 ```bash
 SOPS_AGE_KEY_FILE="$HOME/.config/sops/age/homelab-pq.txt" \
@@ -29,6 +29,6 @@ SOPS_AGE_KEY_FILE="$HOME/.config/sops/age/homelab-pq.txt" \
     'k3s kubectl apply --server-side --field-manager=homelab-sops -f -'
 ```
 
-Aplica luego `k3s kubectl apply --server-side -k services/zitadel` desde una copia de los manifiestos en el nodo (o con un `kubectl` autorizado desde tu equipo). Para publicar el certificado, incluye `zitadel/zitadel-ingress-tls` en `ACME_TLS_TARGETS` de `/etc/homelab/acme.env` y ejecuta `systemctl start homelab-acme.service`.
+Then run `k3s kubectl apply --server-side -k services/zitadel` from a copy of the manifests on the node (or use an authorized `kubectl` from your workstation). To publish the certificate, add `zitadel/zitadel-ingress-tls` to `ACME_TLS_TARGETS` in `/etc/homelab/acme.env` and run `systemctl start homelab-acme.service`.
 
-Haz copias de la base de datos y del volumen de bootstrap. Conserva el `masterkey`: ZITADEL lo necesita para descifrar sus datos. Cambiar la contraseña de la DB en SOPS no cambia la contraseña ya inicializada en PostgreSQL; debe rotarse de forma coordinada.
+Back up the database and the bootstrap volume. Keep the `masterkey`: ZITADEL needs it to decrypt its data. Changing the database password in SOPS doesn't change the password already set in PostgreSQL. Rotate them together.

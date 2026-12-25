@@ -4,7 +4,7 @@ metadata:
   name: homelab-mikrodash
   namespace: argocd
 spec:
-  description: MikroDash en la LAN
+  description: MikroDash on the LAN
   sourceRepos:
     - https://github.com/giovannybm/homelab.git
   destinations:

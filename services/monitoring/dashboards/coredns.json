@@ -1,7 +1,7 @@
 {
   "uid": "homelab-coredns",
-  "title": "CoreDNS externo: actividad DNS",
-  "description": "Actividad DNS de CoreDNS externo combinando logs de auditoría (VictoriaLogs, event:=\"dns_query\") y métricas Prometheus (VictoriaMetrics, job=\"coredns-external\").",
+  "title": "External CoreDNS: DNS activity",
+  "description": "DNS activity from external CoreDNS, combining audit logs (VictoriaLogs, event:=\"dns_query\") and Prometheus metrics (VictoriaMetrics, job=\"coredns-external\").",
   "tags": ["homelab", "dns", "coredns"],
   "schemaVersion": 39,
   "version": 4,
@@ -12,13 +12,13 @@
     {
       "id": 100,
       "type": "row",
-      "title": "Logs de consultas (event:=\"dns_query\")",
+      "title": "Query logs (event:=\"dns_query\")",
       "gridPos": {"x": 0, "y": 0, "w": 24, "h": 1},
       "collapsed": false
     },
     {
       "id": 1,
-      "title": "Total de consultas",
+      "title": "Total queries",
       "type": "stat",
       "gridPos": {"x": 0, "y": 1, "w": 5, "h": 4},
       "datasource": {"type": "victoriametrics-logs-datasource", "uid": "homelab-victorialogs"},
@@ -41,7 +41,7 @@
     },
     {
       "id": 2,
-      "title": "Sin error (NOERROR)",
+      "title": "Successful (NOERROR)",
       "type": "stat",
       "gridPos": {"x": 5, "y": 1, "w": 5, "h": 4},
       "datasource": {"type": "victoriametrics-logs-datasource", "uid": "homelab-victorialogs"},
@@ -65,7 +65,7 @@
     {
       "id": 3,
       "title": "NXDOMAIN",
-      "description": "Incluye dominios inexistentes y bloqueos respondidos con NXDOMAIN.",
+      "description": "Includes nonexistent domains and blocked queries that returned NXDOMAIN.",
       "type": "stat",
       "gridPos": {"x": 10, "y": 1, "w": 5, "h": 4},
       "datasource": {"type": "victoriametrics-logs-datasource", "uid": "homelab-victorialogs"},
@@ -88,7 +88,7 @@
     },
     {
       "id": 4,
-      "title": "Fallidas del servidor (SERVFAIL)",
+      "title": "Server failures (SERVFAIL)",
       "type": "stat",
       "gridPos": {"x": 15, "y": 1, "w": 4, "h": 4},
       "datasource": {"type": "victoriametrics-logs-datasource", "uid": "homelab-victorialogs"},
@@ -111,7 +111,7 @@
     },
     {
       "id": 5,
-      "title": "Bloqueadas",
+      "title": "Blocked queries",
       "type": "stat",
       "gridPos": {"x": 19, "y": 1, "w": 5, "h": 4},
       "datasource": {"type": "victoriametrics-logs-datasource", "uid": "homelab-victorialogs"},
@@ -134,7 +134,7 @@
     },
     {
       "id": 6,
-      "title": "Top 10 dominios resueltos (NOERROR)",
+      "title": "Top 10 resolved domains (NOERROR)",
       "type": "bargauge",
       "gridPos": {"x": 0, "y": 5, "w": 12, "h": 9},
       "datasource": {"type": "victoriametrics-logs-datasource", "uid": "homelab-victorialogs"},
@@ -163,7 +163,7 @@
     },
     {
       "id": 7,
-      "title": "Top 10 dominios bloqueados",
+      "title": "Top 10 blocked domains",
       "type": "bargauge",
       "gridPos": {"x": 12, "y": 5, "w": 12, "h": 9},
       "datasource": {"type": "victoriametrics-logs-datasource", "uid": "homelab-victorialogs"},
@@ -193,14 +193,14 @@
     {
       "id": 101,
       "type": "row",
-      "title": "Métricas de CoreDNS (VictoriaMetrics)",
+      "title": "CoreDNS metrics (VictoriaMetrics)",
       "gridPos": {"x": 0, "y": 14, "w": 24, "h": 1},
       "collapsed": false
     },
     {
       "id": 8,
-      "title": "Cantidad de consultas (métrica)",
-      "description": "Incremento de coredns_dns_requests_total en el rango seleccionado.",
+      "title": "Query count (metric)",
+      "description": "Increase in coredns_dns_requests_total over the selected time range.",
       "type": "stat",
       "gridPos": {"x": 0, "y": 15, "w": 6, "h": 4},
       "datasource": {"type": "prometheus", "uid": "homelab-prometheus"},
@@ -223,8 +223,8 @@
     },
     {
       "id": 9,
-      "title": "Cantidad de bloqueos (métrica)",
-      "description": "Incremento de coredns_dnsaudit_blocked_queries_total en el rango seleccionado.",
+      "title": "Blocked query count (metric)",
+      "description": "Increase in coredns_dnsaudit_blocked_queries_total over the selected time range.",
       "type": "stat",
       "gridPos": {"x": 6, "y": 15, "w": 6, "h": 4},
       "datasource": {"type": "prometheus", "uid": "homelab-prometheus"},
@@ -247,8 +247,8 @@
     },
     {
       "id": 10,
-      "title": "Reglas en lista de bloqueados",
-      "description": "Total de reglas activas en las fuentes hagezi y manual.",
+      "title": "Blocklist rules",
+      "description": "Total active rules from the hagezi and manual sources.",
       "type": "stat",
       "gridPos": {"x": 12, "y": 15, "w": 6, "h": 4},
       "datasource": {"type": "prometheus", "uid": "homelab-prometheus"},
@@ -271,8 +271,8 @@
     },
     {
       "id": 11,
-      "title": "Última actualización de la lista",
-      "description": "Última recarga exitosa de la lista hagezi.",
+      "title": "Last blocklist update",
+      "description": "Most recent successful reload of the hagezi list.",
       "type": "stat",
       "gridPos": {"x": 18, "y": 15, "w": 6, "h": 4},
       "datasource": {"type": "prometheus", "uid": "homelab-prometheus"},
@@ -294,7 +294,7 @@
     },
     {
       "id": 12,
-      "title": "Consultas y bloqueos por segundo",
+      "title": "Total and blocked queries per second",
       "type": "timeseries",
       "gridPos": {"x": 0, "y": 19, "w": 12, "h": 8},
       "datasource": {"type": "prometheus", "uid": "homelab-prometheus"},
@@ -303,18 +303,18 @@
         {
           "refId": "A",
           "expr": "sum(rate(coredns_dns_requests_total{job=\"coredns-external\"}[$__rate_interval]))",
-          "legendFormat": "Consultas"
+          "legendFormat": "Total queries"
         },
         {
           "refId": "B",
           "expr": "sum(rate(coredns_dnsaudit_blocked_queries_total{job=\"coredns-external\"}[$__rate_interval]))",
-          "legendFormat": "Bloqueos"
+          "legendFormat": "Blocked queries"
         }
       ]
     },
     {
       "id": 13,
-      "title": "Respuestas por código (por segundo)",
+      "title": "Responses per second by code",
       "type": "timeseries",
       "gridPos": {"x": 12, "y": 19, "w": 12, "h": 8},
       "datasource": {"type": "prometheus", "uid": "homelab-prometheus"},
@@ -329,7 +329,7 @@
     },
     {
       "id": 14,
-      "title": "Latencia de resolución p95",
+      "title": "p95 resolution latency",
       "type": "timeseries",
       "gridPos": {"x": 0, "y": 27, "w": 12, "h": 7},
       "datasource": {"type": "prometheus", "uid": "homelab-prometheus"},
@@ -344,8 +344,8 @@
     },
     {
       "id": 15,
-      "title": "Aciertos de caché",
-      "description": "Porcentaje sobre las consultas al caché. Sin tráfico, no hay muestra.",
+      "title": "Cache hit rate",
+      "description": "Percentage of cache lookups that hit. No traffic means no data.",
       "type": "timeseries",
       "gridPos": {"x": 12, "y": 27, "w": 12, "h": 7},
       "datasource": {"type": "prometheus", "uid": "homelab-prometheus"},
@@ -354,7 +354,7 @@
         {
           "refId": "A",
           "expr": "100 * sum(rate(coredns_cache_hits_total{job=\"coredns-external\"}[$__rate_interval])) / (sum(rate(coredns_cache_requests_total{job=\"coredns-external\"}[$__rate_interval])) > 0)",
-          "legendFormat": "Aciertos"
+          "legendFormat": "Cache hit rate"
         }
       ]
     }

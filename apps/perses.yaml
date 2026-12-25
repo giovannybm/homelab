@@ -4,7 +4,7 @@ metadata:
   name: homelab-perses
   namespace: argocd
 spec:
-  description: Perses en el namespace monitoring
+  description: Perses in the monitoring namespace
   sourceRepos:
     - https://github.com/giovannybm/homelab.git
   destinations:

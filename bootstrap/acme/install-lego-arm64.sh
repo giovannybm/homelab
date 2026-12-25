@@ -2,7 +2,7 @@
 set -euo pipefail
 
 [[ $(uname -m) == aarch64 && $(uname -s) == Linux ]] || {
-  echo 'Este instalador está preparado para Linux ARM64.' >&2
+  echo 'This installer requires ARM64 Linux.' >&2
   exit 1
 }
 

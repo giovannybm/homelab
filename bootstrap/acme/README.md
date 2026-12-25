@@ -1,20 +1,20 @@
-# Certificado público para Argo CD en la LAN
+# Public certificate for Argo CD on the LAN
 
-Let’s Encrypt valida el subdominio mediante un TXT en Cloudflare (DNS‑01). No hace falta un registro A/AAAA público ni abrir puertos WAN. Configura tu DNS local para que el subdominio resuelva a `10.0.0.10` dentro de la red, o usa `/etc/hosts` si solo lo necesitas en un equipo. No actives un proxy público de Cloudflare para esta ruta.
+Let's Encrypt validates the subdomain using a TXT record in Cloudflare (DNS-01). You don't need a public A or AAAA record or any open WAN ports. Configure local DNS to resolve the subdomain to `10.0.0.10` on the LAN, or use `/etc/hosts` if you only need access from one machine. Don't enable Cloudflare's public proxy for this route.
 
-## Instalar en el nodo Debian
+## Install on the Debian node
 
-Ejecuta `install-lego-arm64.sh` como `root` en el nodo. Descarga y verifica por SHA-256 el binario oficial de lego 5.10.3, con el [proveedor DNS de Cloudflare](https://go-acme.github.io/lego/dns/cloudflare/index.html) que no incluye el paquete de Debian probado. Copia estos archivos al nodo:
+Run `install-lego-arm64.sh` as `root` on the node. It downloads the official lego 5.10.3 binary and verifies its SHA-256 checksum. This binary includes the [Cloudflare DNS provider](https://go-acme.github.io/lego/dns/cloudflare/index.html), which was missing from the Debian package tested here. Copy these files to the node:
 
-| Archivo del repo | Destino | Permisos |
+| Repository file | Destination | Permissions |
 | --- | --- | --- |
 | `renew-argocd-cert.sh` | `/usr/local/sbin/renew-argocd-cert` | `0755` |
 | `homelab-acme.service` | `/etc/systemd/system/homelab-acme.service` | `0644` |
 | `homelab-acme.timer` | `/etc/systemd/system/homelab-acme.timer` | `0644` |
 
-Como `root`, crea `/etc/homelab` con permisos `0700`, y estos dos archivos con permisos `0600`:
+As `root`, create `/etc/homelab` with permissions `0700` and the following two files with permissions `0600`:
 
-`/etc/homelab/acme.env` (sustituye el correo de ejemplo por el de la cuenta ACME):
+`/etc/homelab/acme.env` (replace the example email address with your ACME account email):
 
 ```ini
 ACME_DOMAIN=*.lab.giobadillo.dev
@@ -23,13 +23,13 @@ ACME_STATE_DIR=/var/lib/homelab-acme/lego-wildcard
 ACME_TLS_TARGETS="zitadel/zitadel-ingress-tls monitoring/grafana-ingress-tls"
 ```
 
-Si ya emitiste el certificado, usa el mismo correo y directorio `--path` que usaste con lego. El script consulta resolvers públicos para verificar el TXT, independientemente de tu DNS local.
+If you already issued the certificate, use the same email address and `--path` directory you used with lego. The script checks the TXT record through public resolvers independently of your local DNS.
 
-`/etc/homelab/cloudflare.token`: contiene **solo el token**, en una línea, sin comillas ni prefijo. Si ya habías creado `cloudflare.ini` para Certbot, no lo uses con lego.
+`/etc/homelab/cloudflare.token`: put **only the token** on one line, without quotes or a prefix. If you previously created `cloudflare.ini` for Certbot, don't use it with lego.
 
-Crea un token de Cloudflare con `Zone / Zone / Read` y `Zone / DNS / Edit`, ambos limitados a la zona del dominio. Systemd entrega el archivo del token a lego mediante `CF_DNS_API_TOKEN_FILE`. No uses la API key global ni guardes el token en Git o en el historial de la terminal.
+Create a Cloudflare token with `Zone / Zone / Read` and `Zone / DNS / Edit`, both scoped to the domain's zone. Systemd passes the token file to lego through `CF_DNS_API_TOKEN_FILE`. Don't use the global API key or put the token in Git or your shell history.
 
-## Emitir, renovar y publicar en la LAN
+## Issue, renew, and serve the certificate on the LAN
 
 ```bash
 systemctl daemon-reload
@@ -38,11 +38,11 @@ journalctl -u homelab-acme.service -n 30 --no-pager
 systemctl enable --now homelab-acme.timer
 ```
 
-El timer ejecuta `lego run` a diario. En lego 5, ese comando emite el primer certificado y luego lo renueva cuando corresponde, con el cálculo dinámico activado por defecto. El script actualiza el Secret `argocd-server-tls`; Argo CD detecta sus cambios sin reiniciar. Además publica el wildcard en los Secrets `namespace/nombre` listados en `ACME_TLS_TARGETS`, siempre que esos namespaces ya existan.
+The timer runs `lego run` daily. In lego 5, this command issues the first certificate and renews it when due, with dynamic renewal timing enabled by default. The script updates the `argocd-server-tls` Secret, and Argo CD picks up changes without restarting. The script also publishes the wildcard certificate to the Secrets listed in `ACME_TLS_TARGETS` (in `namespace/name` format), provided those namespaces already exist.
 
-Aplica `argocd-ingress.yaml` con `k3s kubectl apply -f …`. Traefik presenta el wildcard al navegador y vuelve a cifrar el tráfico hacia Argo CD, verificando su certificado con `ServersTransport`. Esto permite que los navegadores compartan una conexión HTTP/2 entre subdominios del wildcard sin recibir un 404 para Argo CD. Si migras desde la configuración anterior, elimina `IngressRouteTCP/argocd` en el namespace `argocd` después de aplicar el manifiesto. Comprueba que el puerto `443` del nodo es accesible solo desde las redes previstas y que el router no lo reenvía desde Internet.
+Apply `argocd-ingress.yaml` with `k3s kubectl apply -f …`. Traefik presents the wildcard certificate to the browser and re-encrypts traffic to Argo CD, verifying Argo CD's certificate with `ServersTransport`. This lets browsers reuse an HTTP/2 connection across wildcard subdomains without getting a 404 for Argo CD. If you're migrating from the previous configuration, delete `IngressRouteTCP/argocd` in the `argocd` namespace after applying the manifest. Verify that port `443` on the node is reachable only from the intended networks and that the router doesn't forward it from the internet.
 
-Para comprobar el certificado antes de configurar el DNS local:
+To check the certificate before configuring local DNS:
 
 ```bash
 curl --resolve argocd.lab.giobadillo.dev:443:10.0.0.10 https://argocd.lab.giobadillo.dev/healthz

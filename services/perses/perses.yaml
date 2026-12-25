@@ -97,5 +97,5 @@ spec:
       services:
         - {name: perses, port: 8080}
   tls:
-    # El Secret lo administra homelab-acme y contiene el wildcard de la LAN.
+    # homelab-acme manages this Secret, which holds the LAN wildcard certificate.
     secretName: grafana-ingress-tls

@@ -4,7 +4,7 @@ metadata:
   name: homelab-victoria-ui
   namespace: argocd
 spec:
-  description: Acceso a VMUI con ZITADEL
+  description: VMUI access through ZITADEL
   sourceRepos:
     - https://github.com/giovannybm/homelab.git
   destinations:
