@@ -1,10 +1,10 @@
 {
   "uid": "homelab-coredns",
   "title": "CoreDNS externo: actividad DNS",
-  "description": "Métricas de 172.20.0.2:9153 capturadas por VictoriaMetrics. La disponibilidad mide el endpoint de métricas, no una resolución DNS de prueba.",
+  "description": "Métricas del job coredns-external en VictoriaMetrics. La disponibilidad mide el endpoint de métricas, no una resolución DNS de prueba.",
   "tags": ["homelab", "dns", "coredns"],
   "schemaVersion": 39,
-  "version": 1,
+  "version": 2,
   "editable": false,
   "refresh": "30s",
   "time": {"from": "now-1h", "to": "now"},

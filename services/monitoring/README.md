@@ -47,6 +47,6 @@ En RouterOS configura la acción remota de syslog para el tópico `container` co
 
 ## Monitorización de DNS
 
-VictoriaMetrics obtiene las métricas Prometheus de `http://172.20.0.2:9153/metrics` cada 30 s (`job="coredns-external"`). El dashboard externo usa la fuente existente de VictoriaMetrics y no muestra logs ni dominios consultados.
+VictoriaMetrics obtiene las métricas Prometheus de `http://172.10.0.2:9153/metrics` cada 30 s (`job="coredns-external"`). El dashboard externo usa la fuente existente de VictoriaMetrics y no muestra logs ni dominios consultados.
 
 La integración de logs de Technitium está retirada: se eliminan su dashboard y su fuente de Grafana, además del acceso LAN dedicado a PostgreSQL. Se conservan la base histórica, las credenciales de recuperación y el PVC. PostgreSQL sigue usando `monitoring/postgres-lan-tls` para TLS.
