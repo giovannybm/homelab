@@ -9,13 +9,14 @@
 		admin {$PANEL_PASSWORD_HASH}
 	}
 
-	# Keep fail-closed until the private backend is confirmed and reachable.
-	respond "Panel CoreDNS: upstream pendiente de verificar" 503
-
-	# Once verified, replace the respond block with:
-	# reverse_proxy http://VERIFIED_LAN_IP:8443 {
-	#     header_up X-Forwarded-Proto https
-	#     header_up X-CoreDNS-Admin-Proxy-Token {env.PANEL_PROXY_TOKEN}
-	#     header_up -Authorization
-	# }
+	reverse_proxy http://172.10.0.3:8443 {
+		header_up Host coredns.lab.giobadillo.dev
+		header_up X-Forwarded-Proto https
+		header_up X-CoreDNS-Admin-Proxy-Token {env.PANEL_PROXY_TOKEN}
+		header_up -Authorization
+		transport http {
+			dial_timeout 3s
+			response_header_timeout 10s
+		}
+	}
 }

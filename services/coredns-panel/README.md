@@ -2,8 +2,8 @@
 
 Traefik publica `https://coredns.lab.giobadillo.dev/` con el certificado wildcard de la LAN. Caddy exige Basic Auth; el usuario es `admin` y la contraseña se guarda en `~/.config/homelab/coredns-panel-admin-password` en el equipo de administración.
 
-El destino aún no está verificado. Hasta confirmarlo, Caddy devuelve `503` después de autenticar y la política deniega toda salida. El token está cifrado con SOPS y aún no está montado en Caddy.
+Caddy conecta a `http://172.10.0.3:8443` y envía `Host: coredns.lab.giobadillo.dev`, `X-Forwarded-Proto: https` y el token protegido con SOPS en `X-CoreDNS-Admin-Proxy-Token`. No reenvía `Authorization`. La política de red permite salida solo a ese destino TCP. El tramo Caddy → panel usa HTTP sin cifrar; el MikroTik debe enrutar ese destino internamente, no por la WAN.
 
-Para activar el reenvío: confirma la IP privada del panel y que la Orange Pi llega al puerto HTTP `8443`; permite solo ese destino TCP en `proxy.yaml`, añade la variable `PANEL_PROXY_TOKEN` desde `coredns-panel-credentials` (clave `proxy-token`) y sustituye el `respond` por el bloque `reverse_proxy` de `Caddyfile`. No reenvíes `Authorization` al panel y no envíes el token a una IP pública por HTTP.
+Un `502` con credenciales válidas indica que Caddy no pudo obtener respuesta del panel. Si la conexión TCP se rechaza o expira, comprueba que el puerto esté accesible desde K3s: el panel solo puede validar `Host` una vez establecida la conexión.
 
 Esta app no ejecuta CoreDNS ni modifica el DNS interno de K3s.

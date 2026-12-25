@@ -26,6 +26,9 @@ spec:
             - name: PANEL_PASSWORD_HASH
               valueFrom:
                 secretKeyRef: {name: coredns-panel-credentials, key: password-hash}
+            - name: PANEL_PROXY_TOKEN
+              valueFrom:
+                secretKeyRef: {name: coredns-panel-credentials, key: proxy-token}
           ports:
             - {name: http, containerPort: 8080}
           readinessProbe:
@@ -74,8 +77,11 @@ spec:
             matchLabels: {app.kubernetes.io/name: traefik}
       ports:
         - {protocol: TCP, port: 8080}
-  # No upstream access while the destination is unverified.
-  egress: []
+  egress:
+    - to:
+        - ipBlock: {cidr: 172.10.0.3/32}
+      ports:
+        - {protocol: TCP, port: 8443}
 ---
 apiVersion: traefik.io/v1alpha1
 kind: IngressRoute
