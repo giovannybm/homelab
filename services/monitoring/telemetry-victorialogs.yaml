@@ -19,6 +19,18 @@ spec:
   ports:
     - {name: syslog, port: 1514, targetPort: syslog, protocol: UDP}
 ---
+apiVersion: v1
+kind: Service
+metadata:
+  name: victoria-logs-ingest
+spec:
+  type: LoadBalancer
+  externalTrafficPolicy: Local
+  loadBalancerSourceRanges: [10.0.0.1/32, 172.10.0.2/32]
+  selector: {app: telemetry-victorialogs}
+  ports:
+    - {name: http, port: 9428, targetPort: http, protocol: TCP}
+---
 apiVersion: apps/v1
 kind: StatefulSet
 metadata:
@@ -91,6 +103,8 @@ spec:
             matchLabels: {app: grafana}
         - podSelector:
             matchLabels: {app: telemetry-alloy}
+        - ipBlock: {cidr: 10.0.0.1/32}
+        - ipBlock: {cidr: 172.10.0.2/32}
       ports:
         - {protocol: TCP, port: 9428}
     - from:
