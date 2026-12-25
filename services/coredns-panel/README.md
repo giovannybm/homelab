@@ -6,4 +6,6 @@ Caddy conecta a `http://172.10.0.3:8443` y envía `Host: coredns.lab.giobadillo.
 
 Un `502` con credenciales válidas indica que Caddy no pudo obtener respuesta del panel. Si la conexión TCP se rechaza o expira, comprueba que el puerto esté accesible desde K3s: el panel solo puede validar `Host` una vez establecida la conexión.
 
+Caddy devuelve `Referrer-Policy: same-origin` para que el formulario nativo envíe `Origin: https://coredns.lab.giobadillo.dev` al guardar. No se modifica la cabecera `Origin` de las peticiones y el panel mantiene su validación de origen.
+
 Esta app no ejecuta CoreDNS ni modifica el DNS interno de K3s.

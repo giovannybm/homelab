@@ -14,6 +14,8 @@
 		header_up X-Forwarded-Proto https
 		header_up X-CoreDNS-Admin-Proxy-Token {env.PANEL_PROXY_TOKEN}
 		header_up -Authorization
+		# A native form POST needs a non-null Origin for the panel's CSRF check.
+		header_down Referrer-Policy same-origin
 		transport http {
 			dial_timeout 3s
 			response_header_timeout 10s
