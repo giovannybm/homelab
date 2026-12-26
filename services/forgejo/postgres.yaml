@@ -22,6 +22,8 @@ spec:
     spec:
       automountServiceAccountToken: false
       nodeSelector: {kubernetes.io/hostname: zima}
+      tolerations:
+        - {key: homelab.giobadillo.dev/staging, operator: Equal, value: 'true', effect: NoSchedule}
       terminationGracePeriodSeconds: 90
       initContainers:
         - name: verify-restored-database
