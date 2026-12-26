@@ -37,8 +37,11 @@ spec:
   destination:
     server: https://kubernetes.default.svc
     namespace: forgejo
-  # Enable automated sync only in the follow-up that completes the storage cutover.
   syncPolicy:
+    automated:
+      enabled: true
+      selfHeal: true
+      prune: false
     syncOptions:
       - ServerSideApply=true
       - FailOnSharedResource=true

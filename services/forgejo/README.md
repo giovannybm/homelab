@@ -2,9 +2,13 @@
 
 The `forgejo` Argo CD application uses the `homelab-sops-v1` plugin. Forgejo and PostgreSQL run in the `forgejo` namespace on the `zima` node, with retained local volumes on the RAID. Traefik serves `https://forgejo.lab.giobadillo.dev/` through the LAN ingress, not a public Cloudflare Tunnel. PostgreSQL has no external route, and Forgejo registration and Git over SSH are disabled. Argo CD still uses GitHub as its source.
 
+## Operations
+
+Use `https://forgejo.lab.giobadillo.dev/` from the LAN. The former Compose units are disabled on Zima; their original storage directories remain a rollback copy. Traefik can remain on the Orange Pi while the Forgejo and PostgreSQL pods run on Zima. The ACME service renews `forgejo/forgejo-ingress-tls` along with the other LAN TLS Secrets.
+
 ## Cutover from Docker Compose
 
-Keep automated sync disabled until this migration has been verified.
+This is the procedure used for the initial cutover. For a future recovery or another storage move, pause automated sync until the data and ingress have been verified.
 
 1. Verify that the RAID is healthy and mounts at `/srv/storage` after a reboot. Join Zima to K3s as a `Ready` node named `zima` and ensure its K3s service cannot start without the RAID. Check that the Forgejo hostname resolves to the active Traefik ingress IP on the LAN.
 2. Take and verify a logical backup of PostgreSQL and a backup of the Forgejo data. Stop the standalone Forgejo HTTP socket and application, then stop PostgreSQL cleanly. Disable the standalone units to prevent the old instance starting unexpectedly. Keep the original data as a rollback copy.
