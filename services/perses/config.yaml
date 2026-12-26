@@ -7,6 +7,9 @@ plugin:
   archive_paths: [/etc/perses/plugins-archive]
 provisioning:
   folders: [/etc/perses/provisioning]
+frontend:
+  explorer:
+    enable: true
 security:
   enable_auth: true
   encryption_key_file: /run/perses-secrets/encryption-key
