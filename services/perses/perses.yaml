@@ -13,7 +13,7 @@ metadata:
   name: perses
 spec:
   serviceName: perses
-  replicas: 1
+  replicas: 0
   selector:
     matchLabels: {app: perses}
   template:

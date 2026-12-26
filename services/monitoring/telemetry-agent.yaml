@@ -153,6 +153,10 @@ spec:
         - key: node-role.kubernetes.io/control-plane
           operator: Exists
           effect: NoSchedule
+        - key: homelab.giobadillo.dev/staging
+          operator: Equal
+          value: 'true'
+          effect: NoSchedule
       securityContext:
         seccompProfile: {type: RuntimeDefault}
       containers:
