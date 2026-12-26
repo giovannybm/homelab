@@ -56,6 +56,9 @@ spec:
             - {name: FORGEJO__security__INSTALL_LOCK, value: 'true'}
             - {name: FORGEJO__service__DISABLE_REGISTRATION, value: 'true'}
             - {name: FORGEJO__service__REQUIRE_SIGNIN_VIEW, value: 'true'}
+            - {name: FORGEJO__oauth2_client__ENABLE_AUTO_REGISTRATION, value: 'true'}
+            - {name: FORGEJO__oauth2_client__ACCOUNT_LINKING, value: disabled}
+            - {name: FORGEJO__oauth2_client__USERNAME, value: email}
             - {name: FORGEJO__session__COOKIE_SECURE, value: 'true'}
           startupProbe:
             httpGet: {path: /api/healthz, port: http}

@@ -1,10 +1,16 @@
 # Forgejo on K3s
 
-The `forgejo` Argo CD application uses the `homelab-sops-v1` plugin. Forgejo and PostgreSQL run in the `forgejo` namespace on the `zima` node, with retained local volumes on the RAID. Traefik serves `https://forgejo.lab.giobadillo.dev/` through the LAN ingress, not a public Cloudflare Tunnel. PostgreSQL has no external route, and Forgejo registration and Git over SSH are disabled. Argo CD still uses GitHub as its source.
+The `forgejo` Argo CD application uses the `homelab-sops-v1` plugin. Forgejo and PostgreSQL run in the `forgejo` namespace on the `zima` node, with retained local volumes on the RAID. Traefik serves `https://forgejo.lab.giobadillo.dev/` through the LAN ingress, not a public Cloudflare Tunnel. PostgreSQL has no external route. Local self-registration and Git over SSH are disabled. Argo CD still uses GitHub as its source.
 
 ## Operations
 
 Use `https://forgejo.lab.giobadillo.dev/` from the LAN. The former Compose units are disabled on Zima; their original storage directories remain a rollback copy. Traefik can remain on the Orange Pi while the Forgejo and PostgreSQL pods run on Zima. The ACME service renews `forgejo/forgejo-ingress-tls` along with the other LAN TLS Secrets.
+
+## ZITADEL sign-in
+
+On the Forgejo sign-in page, select **ZITADEL** and sign in as `giovanny@lab.giobadillo.dev`. The provider requires the primary account's exact `sub` claim and is registered in ZITADEL's **Homelab SSO** project. The first successful sign-in creates a separate, non-admin Forgejo account. The existing `homelab-admin` account remains available for local administrator access and SSO outages.
+
+Forgejo stores the OAuth source in PostgreSQL, not in the Kubernetes deployment. Restore that database to recover the provider and account mappings. The client ID and secret are backed up separately in `bootstrap/sso/forgejo-oidc.sops.yaml`; this file is not applied to the cluster. If the database cannot be recovered, recreate the provider as `ZITADEL`, using the issuer's discovery endpoint, scopes `openid`, `profile`, and `email`, and the exact primary-account `sub` claim. Do not remove the local administrator account before testing a replacement.
 
 ## Cutover from Docker Compose
 

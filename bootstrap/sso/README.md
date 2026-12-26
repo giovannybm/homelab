@@ -8,8 +8,11 @@ The **Homelab SSO** project in ZITADEL requires a project assignment, and only t
 |---|---|
 | Grafana | `https://grafana.lab.giobadillo.dev/login/generic_oauth` |
 | Argo CD | `https://argocd.lab.giobadillo.dev/auth/callback` |
+| Forgejo | `https://forgejo.lab.giobadillo.dev/user/oauth2/ZITADEL/callback` |
 
 **Grafana:** Argo CD manages it under `services/monitoring`. The client secret is part of that application's `credentials.sops.yaml`.
+
+**Forgejo:** The OAuth source is stored in Forgejo's PostgreSQL database. See [Forgejo operations](../../services/forgejo/README.md#zitadel-sign-in) for the login policy and recovery procedure.
 
 **Argo CD:** Access to the controller itself is configured during bootstrap, outside its child applications. Run these commands from the repository root with SOPS installed and access to the node:
 
