@@ -1,6 +1,7 @@
 # Services
 
 - [CoreDNS panel proxy](coredns-panel/README.md)
+- [Forgejo](forgejo/README.md)
 - [Grafana and observability](monitoring/README.md)
 - [MikroDash](mikrodash/README.md)
 - [Perses](perses/README.md)

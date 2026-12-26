@@ -1,0 +1,70 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: forgejo
+spec:
+  selector: {app: forgejo}
+  ports:
+    - {name: http, port: 3000}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: forgejo
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector:
+    matchLabels: {app: forgejo}
+  template:
+    metadata:
+      labels: {app: forgejo}
+    spec:
+      automountServiceAccountToken: false
+      nodeSelector: {kubernetes.io/hostname: zima}
+      initContainers:
+        - name: verify-restored-data
+          image: codeberg.org/forgejo/forgejo:17.0.5@sha256:cc87192575a363d76959d00d45a59d6412e965b48f06d43dca326fbbfaa0a8c5
+          command: [/bin/sh, -ec]
+          args: ['test -s /data/gitea/conf/app.ini']
+          volumeMounts:
+            - {name: data, mountPath: /data, readOnly: true}
+      containers:
+        - name: forgejo
+          image: codeberg.org/forgejo/forgejo:17.0.5@sha256:cc87192575a363d76959d00d45a59d6412e965b48f06d43dca326fbbfaa0a8c5
+          ports:
+            - {name: http, containerPort: 3000}
+          env:
+            - {name: USER_UID, value: '1000'}
+            - {name: USER_GID, value: '1000'}
+            - {name: FORGEJO__database__DB_TYPE, value: postgres}
+            - {name: FORGEJO__database__HOST, value: 'postgres:5432'}
+            - {name: FORGEJO__database__NAME, value: forgejo}
+            - {name: FORGEJO__database__USER, value: forgejo}
+            - name: FORGEJO__database__PASSWD
+              valueFrom:
+                secretKeyRef: {name: forgejo-credentials, key: postgres-password}
+            - {name: FORGEJO__server__DOMAIN, value: forgejo.lab.giobadillo.dev}
+            - {name: FORGEJO__server__ROOT_URL, value: 'https://forgejo.lab.giobadillo.dev/'}
+            - {name: FORGEJO__server__DISABLE_SSH, value: 'true'}
+            - {name: FORGEJO__security__INSTALL_LOCK, value: 'true'}
+            - {name: FORGEJO__service__DISABLE_REGISTRATION, value: 'true'}
+            - {name: FORGEJO__service__REQUIRE_SIGNIN_VIEW, value: 'true'}
+            - {name: FORGEJO__session__COOKIE_SECURE, value: 'true'}
+          startupProbe:
+            httpGet: {path: /api/healthz, port: http}
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 60
+          readinessProbe:
+            httpGet: {path: /api/healthz, port: http}
+            periodSeconds: 10
+            timeoutSeconds: 5
+          resources:
+            requests: {cpu: 100m, memory: 256Mi}
+            limits: {memory: 1Gi}
+          volumeMounts:
+            - {name: data, mountPath: /data}
+      volumes:
+        - name: data
+          persistentVolumeClaim: {claimName: forgejo-data}

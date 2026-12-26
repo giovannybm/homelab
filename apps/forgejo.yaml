@@ -1,0 +1,44 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: homelab-forgejo
+  namespace: argocd
+spec:
+  description: Forgejo and PostgreSQL on Zima
+  sourceRepos:
+    - https://github.com/giovannybm/homelab.git
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: forgejo
+  clusterResourceWhitelist:
+    - {group: '', kind: Namespace}
+    - {group: '', kind: PersistentVolume}
+  namespaceResourceWhitelist:
+    - {group: '', kind: PersistentVolumeClaim}
+    - {group: '', kind: Secret}
+    - {group: '', kind: Service}
+    - {group: apps, kind: Deployment}
+    - {group: networking.k8s.io, kind: NetworkPolicy}
+    - {group: traefik.io, kind: IngressRoute}
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: forgejo
+  namespace: argocd
+spec:
+  project: homelab-forgejo
+  source:
+    repoURL: https://github.com/giovannybm/homelab.git
+    targetRevision: main
+    path: services/forgejo
+    plugin:
+      name: homelab-sops-v1
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: forgejo
+  # Enable automated sync only in the follow-up that completes the storage cutover.
+  syncPolicy:
+    syncOptions:
+      - ServerSideApply=true
+      - FailOnSharedResource=true
