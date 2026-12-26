@@ -19,6 +19,9 @@ spec:
     metadata:
       labels: {app: logs-ui}
     spec:
+      nodeSelector: {kubernetes.io/hostname: zima}
+      tolerations:
+        - {key: homelab.giobadillo.dev/staging, operator: Equal, value: 'true', effect: NoSchedule}
       automountServiceAccountToken: false
       enableServiceLinks: false
       securityContext:
