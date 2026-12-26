@@ -16,6 +16,9 @@ spec:
       annotations:
         homelab.giobadillo.dev/datasource-revision: victorialogs-v2
     spec:
+      nodeSelector: {kubernetes.io/hostname: zima}
+      tolerations:
+        - {key: homelab.giobadillo.dev/staging, operator: Equal, value: 'true', effect: NoSchedule}
       automountServiceAccountToken: false
       enableServiceLinks: false
       securityContext:

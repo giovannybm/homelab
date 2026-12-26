@@ -28,6 +28,12 @@
 
 Then commit and push to deploy changes. The plugin runs `kustomize build` and appends the Secret decrypted by SOPS; it doesn't run repository scripts. Don't include the encrypted Secret in Kustomize `resources`. Verify each initial deployment and keep backups of the database and the age key.
 
+## Argo CD placement on Zima
+
+Argo CD is bootstrapped outside the root GitOps application. Once `zima` is `Ready`, apply `bootstrap/gitops/argocd-zima-placement.patch.yaml` as a strategic patch to the six Argo CD Deployments and the `argocd-application-controller` StatefulSet. Patch one workload at a time, wait for its rollout, and verify that its pods are Ready on Zima before moving on. Reapply the placement after reinstalls if the upstream manifests remove it. If Zima is unavailable during recovery, omit the patch until the node returns.
+
+Traefik and the K3s control plane can remain on the Orange Pi during this stage; moving the Argo CD pods does not change the ingress IP or migrate the Kubernetes API.
+
 ## Security and limitations
 
 - Anyone can clone the repository, but only changes merged into `main` are deployed. Review external changes before merging them. Restrict who can write to `main` and who can read Secrets or generated manifests in Argo CD. Secrets in Git are encrypted; decrypted Secrets reach the cluster, and rendered manifests may pass through Argo CD's cache.
