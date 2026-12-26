@@ -27,6 +27,9 @@ spec:
       labels:
         app: zitadel
     spec:
+      nodeSelector: {kubernetes.io/hostname: zima}
+      tolerations:
+        - {key: homelab.giobadillo.dev/staging, operator: Equal, value: 'true', effect: NoSchedule}
       automountServiceAccountToken: false
       enableServiceLinks: false
       securityContext:
@@ -39,7 +42,17 @@ spec:
       volumes:
         - name: bootstrap
           persistentVolumeClaim:
-            claimName: zitadel-bootstrap
+            claimName: zitadel-zima-bootstrap
+      initContainers:
+        - name: check-bootstrap-and-database
+          image: postgres:17.10-alpine
+          command: [/bin/sh, -ec]
+          args: ['test -s /zitadel/bootstrap/login-client.pat; until pg_isready -h postgres -U zitadel -d zitadel; do sleep 2; done']
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
+          volumeMounts:
+            - {name: bootstrap, mountPath: /zitadel/bootstrap, readOnly: true}
       containers:
         - name: api
           image: ghcr.io/zitadel/zitadel:v4.22.1

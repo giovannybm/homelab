@@ -5,3 +5,4 @@ resources:
   - postgres.yaml
   - zitadel.yaml
   - ingress.yaml
+  - storage.yaml
