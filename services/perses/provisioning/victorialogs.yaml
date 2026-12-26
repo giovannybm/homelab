@@ -1,0 +1,19 @@
+kind: GlobalDatasource
+metadata:
+  name: victorialogs-homelab
+spec:
+  display:
+    name: VictoriaLogs Homelab
+  default: false
+  plugin:
+    kind: VictoriaLogsDatasource
+    spec:
+      proxy:
+        kind: HTTPProxy
+        spec:
+          url: http://victoria-logs.monitoring.svc.cluster.local:9428
+          allowHeaders: [Accept, Content-Type]
+          # Read-only LogsQL API; never forward ingestion or administrative paths.
+          allowedEndpoints:
+            - method: POST
+              endpointPattern: '^/select/logsql/(stats_query|stats_query_range|field_names|field_values|tail|query|hits|facets|stream_ids|streams|stream_field_names|stream_field_values)$'

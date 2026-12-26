@@ -35,6 +35,8 @@ security:
         enable: true
 datasource:
   proxy:
-    allowed_hosts: [victoria-metrics.monitoring.svc.cluster.local]
+    allowed_hosts:
+      - victoria-metrics.monitoring.svc.cluster.local
+      - victoria-logs.monitoring.svc.cluster.local
     http:
       allowed_schemes: [http]

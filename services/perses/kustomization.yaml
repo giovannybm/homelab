@@ -13,4 +13,5 @@ configMapGenerator:
     files:
       - provisioning/homelab.yaml
       - provisioning/prometheus.yaml
+      - provisioning/victorialogs.yaml
       - provisioning/homelab-admin.yaml
