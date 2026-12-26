@@ -1,11 +1,13 @@
 # Grafana and PostgreSQL
 
-[Grafana on the LAN](https://grafana.lab.giobadillo.dev/) runs in its own pod and uses a dedicated PostgreSQL 17 instance with the `pgdata-postgres-0` PVC. PostgreSQL stores the Grafana configuration. Grafana is exposed over HTTPS, while PostgreSQL stays internal and is restricted by a NetworkPolicy.
+[Grafana on the LAN](https://grafana.lab.giobadillo.dev/) and its dedicated PostgreSQL 17 instance run on Zima. PostgreSQL stores the Grafana configuration on the retained `grafana-zima-postgres` PVC, backed by `/srv/storage/k3s/storage/monitoring-postgres-data` on the RAID. Grafana is exposed over HTTPS, while PostgreSQL stays internal and is restricted by a NetworkPolicy.
 
 - Use **Sign in with ZITADEL** with `giovanny@lab.giobadillo.dev`. The federated administrator is linked to the ZITADEL `sub` claim, not the email address. See [Homelab SSO](../../bootstrap/sso/README.md).
 - Local emergency access: `admin`. The initial password is stored in `~/.config/homelab/grafana-admin-password` on the administration workstation, with permissions `0600`. Grafana uses that password only when creating the user. Rotate it in Grafana afterward.
 - SOPS and age encrypt the credentials and the Grafana key. Keep backups of the PVC and the private age key.
 - Argo CD syncs `apps/monitoring.yaml`. To rebuild, prepare `namespace.yaml` and add `monitoring/grafana-ingress-tls` to `ACME_TLS_TARGETS`. Don't store tokens in the repository.
+
+The verified cutover dump (including the historical Technitium database) is in Zima's root-only `/srv/storage/migration-staging/grafana-postgres-cutover-OgUB7jb7/`. The original Orange Pi PVC `pgdata-postgres-0` was retained; it is not current after cutover. Reconcile newer writes before failing back, and never run both copies behind the same `postgres` Service.
 
 ## K3s observability
 
