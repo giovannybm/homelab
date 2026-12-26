@@ -1,0 +1,116 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: victoria-logs-lan-relay
+  annotations:
+    argocd.argoproj.io/sync-wave: '-2'
+data:
+  nginx.conf: |
+    worker_processes 1;
+    pid /tmp/nginx.pid;
+    error_log stderr warn;
+    events { worker_connections 512; }
+    stream {
+      server {
+        listen 9428;
+        allow 10.0.0.1;
+        allow 172.10.0.2;
+        deny all;
+        proxy_connect_timeout 3s;
+        proxy_timeout 90s;
+        proxy_pass victoria-logs.monitoring.svc.cluster.local:9428;
+      }
+      server {
+        listen 1514 udp;
+        allow 10.0.0.1;
+        deny all;
+        proxy_requests 1;
+        proxy_responses 0;
+        proxy_timeout 2s;
+        proxy_pass victoria-logs.monitoring.svc.cluster.local:1514;
+      }
+      server { listen 18080; return "ready\n"; }
+    }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: victoria-logs-lan-relay
+  annotations:
+    argocd.argoproj.io/sync-wave: '-1'
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: victoria-logs-lan-relay}
+  template:
+    metadata:
+      labels: {app: victoria-logs-lan-relay}
+    spec:
+      nodeSelector: {kubernetes.io/hostname: orangepi3b}
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 101
+        runAsGroup: 101
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: nginx
+          image: docker.io/library/nginx:1.28-alpine@sha256:a8b39bd9cf0f83869a2162827a0caf6137ddf759d50a171451b335cecc87d236
+          command: [nginx, -c, /etc/relay/nginx.conf, -g, 'daemon off;']
+          ports:
+            - {name: http, containerPort: 9428}
+            - {name: syslog, containerPort: 1514, protocol: UDP}
+            - {name: ready, containerPort: 18080}
+          readinessProbe:
+            tcpSocket: {port: ready}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          resources:
+            requests: {cpu: 10m, memory: 16Mi}
+            limits: {memory: 64Mi}
+          volumeMounts:
+            - {name: config, mountPath: /etc/relay, readOnly: true}
+            - {name: tmp, mountPath: /tmp}
+      volumes:
+        - name: config
+          configMap: {name: victoria-logs-lan-relay}
+        - name: tmp
+          emptyDir: {sizeLimit: 8Mi}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: victoria-logs-lan-relay
+  annotations:
+    argocd.argoproj.io/sync-wave: '-2'
+spec:
+  podSelector:
+    matchLabels: {app: victoria-logs-lan-relay}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - ipBlock: {cidr: 10.0.0.1/32}
+        - ipBlock: {cidr: 172.10.0.2/32}
+      ports:
+        - {protocol: TCP, port: 9428}
+    - from:
+        - ipBlock: {cidr: 10.0.0.1/32}
+      ports:
+        - {protocol: UDP, port: 1514}
+  egress:
+    - to:
+        - podSelector:
+            matchLabels: {app: telemetry-victorialogs}
+      ports:
+        - {protocol: TCP, port: 9428}
+        - {protocol: UDP, port: 1514}
+    - to:
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: kube-system}
+          podSelector:
+            matchLabels: {k8s-app: kube-dns}
+      ports:
+        - {protocol: TCP, port: 53}
+        - {protocol: UDP, port: 53}

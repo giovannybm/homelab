@@ -2,10 +2,13 @@ apiVersion: v1
 kind: Service
 metadata:
   name: victoria-logs
+  annotations:
+    argocd.argoproj.io/sync-wave: '-2'
 spec:
   selector: {app: telemetry-victorialogs}
   ports:
     - {name: http, port: 9428, targetPort: http}
+    - {name: syslog, port: 1514, targetPort: syslog, protocol: UDP}
 ---
 apiVersion: v1
 kind: Service
@@ -15,7 +18,7 @@ spec:
   type: LoadBalancer
   externalTrafficPolicy: Local
   loadBalancerSourceRanges: [10.0.0.1/32]
-  selector: {app: telemetry-victorialogs}
+  selector: {app: victoria-logs-lan-relay}
   ports:
     - {name: syslog, port: 1514, targetPort: syslog, protocol: UDP}
 ---
@@ -27,7 +30,7 @@ spec:
   type: LoadBalancer
   externalTrafficPolicy: Local
   loadBalancerSourceRanges: [10.0.0.1/32, 172.10.0.2/32]
-  selector: {app: telemetry-victorialogs}
+  selector: {app: victoria-logs-lan-relay}
   ports:
     - {name: http, port: 9428, targetPort: http, protocol: TCP}
 ---
@@ -93,6 +96,8 @@ apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: telemetry-victorialogs-ingress
+  annotations:
+    argocd.argoproj.io/sync-wave: '-2'
 spec:
   podSelector:
     matchLabels: {app: telemetry-victorialogs}
@@ -103,11 +108,12 @@ spec:
             matchLabels: {app: grafana}
         - podSelector:
             matchLabels: {app: telemetry-alloy}
-        - ipBlock: {cidr: 10.0.0.1/32}
-        - ipBlock: {cidr: 172.10.0.2/32}
+        - podSelector:
+            matchLabels: {app: victoria-logs-lan-relay}
       ports:
         - {protocol: TCP, port: 9428}
     - from:
-        - ipBlock: {cidr: 10.0.0.1/32}
+        - podSelector:
+            matchLabels: {app: victoria-logs-lan-relay}
       ports:
         - {protocol: UDP, port: 1514}
