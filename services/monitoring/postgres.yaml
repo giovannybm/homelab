@@ -74,8 +74,17 @@ spec:
     spec:
       automountServiceAccountToken: false
       enableServiceLinks: false
-      terminationGracePeriodSeconds: 60
+      nodeSelector: {kubernetes.io/hostname: zima}
+      tolerations:
+        - {key: homelab.giobadillo.dev/staging, operator: Equal, value: 'true', effect: NoSchedule}
+      terminationGracePeriodSeconds: 120
       initContainers:
+        - name: verify-restored-database
+          image: docker.io/library/postgres:17.10-alpine@sha256:742f40ea20b9ff2ff31db5458d127452988a2164df9e17441e191f3b72252193
+          command: [/bin/sh, -ec]
+          args: ['grep -qx 17 /var/lib/postgresql/data/PG_VERSION']
+          volumeMounts:
+            - {name: pgdata, mountPath: /var/lib/postgresql/data, readOnly: true}
         - name: postgres-tls
           image: docker.io/library/postgres:17.10-alpine@sha256:742f40ea20b9ff2ff31db5458d127452988a2164df9e17441e191f3b72252193
           command: [/bin/sh, /etc/postgres-lan/sync-tls.sh]
@@ -135,6 +144,8 @@ spec:
             - {name: tls-source, mountPath: /run/postgres-tls-source, readOnly: true}
             - {name: tls, mountPath: /run/postgres-tls}
       volumes:
+        - name: pgdata
+          persistentVolumeClaim: {claimName: grafana-zima-postgres}
         - name: lan-config
           configMap: {name: monitoring-postgres-lan}
         - name: tls-source
@@ -145,15 +156,6 @@ spec:
           configMap:
             name: monitoring-postgres-init
             defaultMode: 0555
-  volumeClaimTemplates:
-    - metadata:
-        name: pgdata
-      spec:
-        storageClassName: local-path
-        accessModes: [ReadWriteOnce]
-        resources:
-          requests:
-            storage: 8Gi
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
