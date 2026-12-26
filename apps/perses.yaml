@@ -10,10 +10,14 @@ spec:
   destinations:
     - server: https://kubernetes.default.svc
       namespace: monitoring
+  clusterResourceWhitelist:
+    - {group: '', kind: PersistentVolume}
   namespaceResourceWhitelist:
     - {group: '', kind: ConfigMap}
+    - {group: '', kind: PersistentVolumeClaim}
     - {group: '', kind: Secret}
     - {group: '', kind: Service}
+    - {group: apps, kind: Deployment}
     - {group: apps, kind: StatefulSet}
     - {group: networking.k8s.io, kind: NetworkPolicy}
     - {group: traefik.io, kind: IngressRoute}

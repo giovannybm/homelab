@@ -4,6 +4,7 @@ namespace: monitoring
 resources:
   - perses.yaml
   - network.yaml
+  - storage.yaml
 configMapGenerator:
   - name: perses-config
     files:
