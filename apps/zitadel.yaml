@@ -10,6 +10,8 @@ spec:
   destinations:
     - server: https://kubernetes.default.svc
       namespace: zitadel
+  clusterResourceWhitelist:
+    - {group: '', kind: PersistentVolume}
 ---
 apiVersion: argoproj.io/v1alpha1
 kind: Application
@@ -29,7 +31,7 @@ spec:
     namespace: zitadel
   syncPolicy:
     automated:
-      enabled: true
+      enabled: false
       selfHeal: true
       prune: false
     syncOptions:

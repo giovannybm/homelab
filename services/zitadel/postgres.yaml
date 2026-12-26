@@ -25,12 +25,12 @@ spec:
       port: 5432
 ---
 apiVersion: apps/v1
-kind: StatefulSet
+kind: Deployment
 metadata:
   name: postgres
 spec:
-  serviceName: postgres
   replicas: 1
+  strategy: {type: Recreate}
   selector:
     matchLabels:
       app: zitadel-postgres
@@ -40,7 +40,17 @@ spec:
         app: zitadel-postgres
     spec:
       automountServiceAccountToken: false
-      terminationGracePeriodSeconds: 60
+      nodeSelector: {kubernetes.io/hostname: zima}
+      tolerations:
+        - {key: homelab.giobadillo.dev/staging, operator: Equal, value: 'true', effect: NoSchedule}
+      terminationGracePeriodSeconds: 120
+      initContainers:
+        - name: verify-restored-database
+          image: postgres:17.10-alpine
+          command: [/bin/sh, -ec]
+          args: ['grep -qx 17 /var/lib/postgresql/data/PG_VERSION']
+          volumeMounts:
+            - {name: pgdata, mountPath: /var/lib/postgresql/data, readOnly: true}
       containers:
         - name: postgres
           image: postgres:17.10-alpine
@@ -77,19 +87,12 @@ spec:
               mountPath: /docker-entrypoint-initdb.d
               readOnly: true
       volumes:
+        - name: pgdata
+          persistentVolumeClaim: {claimName: zitadel-zima-postgres}
         - name: init
           configMap:
             name: postgres-init
             defaultMode: 0555
-  volumeClaimTemplates:
-    - metadata:
-        name: pgdata
-      spec:
-        storageClassName: local-path
-        accessModes: [ReadWriteOnce]
-        resources:
-          requests:
-            storage: 8Gi
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
