@@ -34,17 +34,29 @@ Kubernetes doesn't automatically generate traces for every node or pod. For an i
 
 For a Zipkin v2 exporter, configure `http://tempo.monitoring.svc.cluster.local:9411/api/v2/spans` and add `homelab.giobadillo.dev/zipkin: enabled` to `spec.template.metadata.labels` on the workload sending traces. The port is internal and uses HTTP without built-in authentication. A NetworkPolicy restricts access. View traces in **Grafana → Explore → Tempo**; you don't need a separate Zipkin server.
 
-The HTTP telemetry APIs are internal, and Grafana retains SSO. Each backend has one replica and a `local-path` PVC, with no high availability or replication. PVC sizes don't enforce quotas with `local-path`, so monitor disk usage, especially with high-volume logs. Alloy reads the host journal and CRI files through read-only mounts, without a Kubernetes token. It stores its read positions in `/var/lib/homelab-alloy` on each node. Protect Grafana access: authorized users can query logs that may contain sensitive data.
+The HTTP query APIs are internal, and Grafana retains SSO. VictoriaMetrics, VictoriaLogs, and Tempo each run a single replica on Zima with retained local volumes on the RAID, under `/srv/storage/k3s/storage`. There is no high availability or replication. The PVC sizes are not quotas; monitor disk usage, especially with high-volume logs. Alloy reads the host journal and CRI files through read-only mounts, without a Kubernetes token. It stores its read positions in `/var/lib/homelab-alloy` on each node. Protect Grafana access: authorized users can query logs that may contain sensitive data.
 
-Single-node VictoriaMetrics listens only on `victoria-metrics.monitoring.svc:8428` and writes to `data-telemetry-victoria-0`. Grafana and Perses keep their existing data source references through the Prometheus-compatible API, so their dashboards don't need reconfiguration. Historical data was imported via remote read with `vmctl`. The original `data-telemetry-prometheus-0` PVC was retained without its former StatefulSet. See commit `6085b9d` to recover its configuration.
+Single-node VictoriaMetrics listens only on `victoria-metrics.monitoring.svc:8428` and writes to `zima-victoriametrics-data`. Grafana and Perses keep their existing data source references through the Prometheus-compatible API, so their dashboards don't need reconfiguration. Historical data was imported via remote read with `vmctl`. The original `data-telemetry-prometheus-0` PVC was retained without its former StatefulSet. See commit `6085b9d` to recover its configuration.
 
 `apps/traefik-telemetry.yaml` applies a `HelmChartConfig` to the K3s Traefik installation, and the Helm controller handles the rollout. Changes to `victoria-scrape.yaml` create a versioned ConfigMap and trigger a VictoriaMetrics rollout. For changes to Tempo, Alloy, or Grafana data sources, restart the corresponding workload after its ConfigMap has synced unless the change already triggers a rollout.
+
+### Telemetry cutover backups
+
+| Backend | Active PVC on Zima | Original PVC on Orange Pi | Backup directory on Zima |
+|---|---|---|---|
+| VictoriaMetrics | `zima-victoriametrics-data` | `data-telemetry-victoria-0` | `victoriametrics-cutover-jODONJXT` |
+| VictoriaLogs | `zima-victorialogs-data` | `data-telemetry-victorialogs-0` | `victorialogs-cutover-vJ9jUpbf` |
+| Tempo | `zima-tempo-data` | `data-telemetry-tempo-0` | `tempo-cutover-qY2HcFlV` |
+
+Each root-only directory under `/srv/storage/migration-staging/` contains a verified offline archive and the source StatefulSet. The original PVCs are retained and are not current after cutover. Reconcile recent data before failing back, and never start both copies behind the same Service.
 
 ## VictoriaLogs and MikroTik syslog
 
 Alloy sends logs to `victoria-logs.monitoring.svc:9428` through its Loki-compatible ingestion endpoint. In Grafana, use **Explore → VictoriaLogs**. The HTTP API isn't exposed on the LAN. Previous data was retained in the `data-telemetry-loki-0` PVC and wasn't imported. For recovery, see the previous configuration in commit `4a38098`.
 
-In RouterOS, configure the remote syslog action for the `container` topic with destination **`10.0.0.10:1514/UDP`**. The receiver accepts traffic only from the LAN source `10.0.0.1`. Don't open or forward that port on the WAN. UDP doesn't encrypt traffic or guarantee delivery. Limit the rule to necessary events where possible: DNS logs may contain client IP addresses and queried domains. The receiver adds the `job="coredns-mikrotik"` field to everything the router forwards. To find CoreDNS events in Grafana, query `job:="coredns-mikrotik" AND "dns_query"`.
+The RouterOS remote syslog destination stays at **`10.0.0.10:1514/UDP`**. An NGINX stream relay on the Orange Pi accepts syslog only from `10.0.0.1` and forwards it to VictoriaLogs on Zima. The relay also keeps `10.0.0.10:9428/TCP` for the existing allowlisted LAN senders (`10.0.0.1` and `172.10.0.2`). Alloy and Grafana use the internal service and do not go through the relay. Restart `deployment/victoria-logs-lan-relay` after changes to the relay ConfigMap.
+
+Do not open or forward these LAN ports on the WAN. UDP doesn't encrypt traffic or guarantee delivery. Limit the RouterOS rule to necessary events: DNS logs may contain client IP addresses and queried domains. The receiver adds the `job="coredns-mikrotik"` field. To find CoreDNS events in Grafana, query `job:="coredns-mikrotik" AND "dns_query"`.
 
 ## DNS monitoring
 
