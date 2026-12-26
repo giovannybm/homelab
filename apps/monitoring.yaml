@@ -33,7 +33,7 @@ spec:
     namespace: monitoring
   syncPolicy:
     automated:
-      enabled: true
+      enabled: false
       selfHeal: true
       prune: false
     syncOptions:
