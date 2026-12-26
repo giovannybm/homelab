@@ -1,6 +1,6 @@
 # ZITADEL
 
-K3s runs two pods: one for ZITADEL (`api` and Login V2 in the same pod) and one for PostgreSQL 17. The PostgreSQL data and the internal Login V2 token are stored on `local-path` PVCs. There is no high availability, and updating ZITADEL restarts its only pod.
+K3s runs two pods on Zima: one for ZITADEL (`api` and Login V2 in the same pod) and one for PostgreSQL 17. The `zitadel-zima-postgres` and `zitadel-zima-bootstrap` PVCs use retained local volumes on the RAID under `/srv/storage/k3s/storage`. There is no high availability, and updating ZITADEL restarts its only pod.
 
 - Console: <https://zitadel.lab.giobadillo.dev/ui/console/>.
 - Primary account: `giovanny@lab.giobadillo.dev`. The randomly generated password is stored in `~/.config/homelab/zitadel-giovanny-password` on the administration workstation (`0600`).
@@ -32,3 +32,5 @@ SOPS_AGE_KEY_FILE="$HOME/.config/sops/age/homelab-pq.txt" \
 Then run `k3s kubectl apply --server-side -k services/zitadel` from a copy of the manifests on the node (or use an authorized `kubectl` from your workstation). To publish the certificate, add `zitadel/zitadel-ingress-tls` to `ACME_TLS_TARGETS` in `/etc/homelab/acme.env` and run `systemctl start homelab-acme.service`.
 
 Back up the database and the bootstrap volume. Keep the `masterkey`: ZITADEL needs it to decrypt its data. Changing the database password in SOPS doesn't change the password already set in PostgreSQL. Rotate them together.
+
+The final Orange Pi cutover export and bootstrap archive are in Zima's root-only `/srv/storage/migration-staging/zitadel-final-x4mDpyY4/`. The original `pgdata-postgres-0` and `zitadel-bootstrap` claims on Orange Pi are retained. They are not current after cutover; reconcile newer writes before failing back. Never run both databases behind the `postgres` Service at the same time.
