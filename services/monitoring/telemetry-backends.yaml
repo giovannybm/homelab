@@ -23,6 +23,10 @@ spec:
     metadata:
       labels: {app: telemetry-tempo}
     spec:
+      nodeSelector: {kubernetes.io/hostname: zima}
+      tolerations:
+        - {key: homelab.giobadillo.dev/staging, operator: Equal, value: 'true', effect: NoSchedule}
+      terminationGracePeriodSeconds: 120
       automountServiceAccountToken: false
       enableServiceLinks: false
       securityContext:
@@ -53,16 +57,11 @@ spec:
             - {name: config, mountPath: /etc/telemetry, readOnly: true}
             - {name: tmp, mountPath: /tmp}
       volumes:
+        - name: data
+          persistentVolumeClaim: {claimName: zima-tempo-data}
         - name: config
           configMap:
             name: telemetry-storage
             items: [{key: tempo.yaml, path: tempo.yaml}]
         - name: tmp
           emptyDir: {sizeLimit: 128Mi}
-  volumeClaimTemplates:
-    - metadata: {name: data}
-      spec:
-        accessModes: [ReadWriteOnce]
-        storageClassName: local-path
-        resources:
-          requests: {storage: 5Gi}

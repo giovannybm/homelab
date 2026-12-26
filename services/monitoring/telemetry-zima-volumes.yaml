@@ -1,0 +1,95 @@
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: zima-tempo-data
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
+spec:
+  capacity: {storage: 5Gi}
+  accessModes: [ReadWriteOnce]
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: ''
+  claimRef: {namespace: monitoring, name: zima-tempo-data}
+  local: {path: /srv/storage/k3s/storage/tempo-data}
+  nodeAffinity:
+    required:
+      nodeSelectorTerms:
+        - matchExpressions:
+            - {key: kubernetes.io/hostname, operator: In, values: [zima]}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: zima-tempo-data
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: ''
+  volumeName: zima-tempo-data
+  resources:
+    requests: {storage: 5Gi}
+---
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: zima-victoriametrics-data
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
+spec:
+  capacity: {storage: 8Gi}
+  accessModes: [ReadWriteOnce]
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: ''
+  claimRef: {namespace: monitoring, name: zima-victoriametrics-data}
+  local: {path: /srv/storage/k3s/storage/victoriametrics-data}
+  nodeAffinity:
+    required:
+      nodeSelectorTerms:
+        - matchExpressions:
+            - {key: kubernetes.io/hostname, operator: In, values: [zima]}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: zima-victoriametrics-data
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: ''
+  volumeName: zima-victoriametrics-data
+  resources:
+    requests: {storage: 8Gi}
+---
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: zima-victorialogs-data
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
+spec:
+  capacity: {storage: 8Gi}
+  accessModes: [ReadWriteOnce]
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: ''
+  claimRef: {namespace: monitoring, name: zima-victorialogs-data}
+  local: {path: /srv/storage/k3s/storage/victorialogs-data}
+  nodeAffinity:
+    required:
+      nodeSelectorTerms:
+        - matchExpressions:
+            - {key: kubernetes.io/hostname, operator: In, values: [zima]}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: zima-victorialogs-data
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: ''
+  volumeName: zima-victorialogs-data
+  resources:
+    requests: {storage: 8Gi}
