@@ -52,6 +52,10 @@ spec:
     metadata:
       labels: {app: telemetry-victoria}
     spec:
+      nodeSelector: {kubernetes.io/hostname: zima}
+      tolerations:
+        - {key: homelab.giobadillo.dev/staging, operator: Equal, value: 'true', effect: NoSchedule}
+      terminationGracePeriodSeconds: 120
       serviceAccountName: telemetry-victoria
       enableServiceLinks: false
       securityContext:
@@ -85,15 +89,10 @@ spec:
             - {name: data, mountPath: /data}
             - {name: config, mountPath: /etc/telemetry, readOnly: true}
       volumes:
+        - name: data
+          persistentVolumeClaim: {claimName: zima-victoriametrics-data}
         - name: config
           configMap: {name: telemetry-victoria-scrape}
-  volumeClaimTemplates:
-    - metadata: {name: data}
-      spec:
-        accessModes: [ReadWriteOnce]
-        storageClassName: local-path
-        resources:
-          requests: {storage: 8Gi}
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
