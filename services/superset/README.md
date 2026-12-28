@@ -1,6 +1,11 @@
 # Apache Superset
 
-[Superset](https://superset.lab.giobadillo.dev/) is exposed on the LAN through Traefik. It runs on Zima with PostgreSQL 17 on the RAID. The local administrator is `homelab-admin`; the initial password is stored in `~/.config/homelab/superset-admin-password` (`0600`) on the administration workstation. Self-registration is disabled. This app is not yet integrated with ZITADEL.
+[Superset](https://superset.lab.giobadillo.dev/) is exposed on the LAN through Traefik. It runs on Zima with PostgreSQL 17 on the RAID.
+## Sign-in
+
+Select **ZITADEL** on the Superset login page. Access is restricted to the exact ZITADEL subject of `giovanny@lab.giobadillo.dev`; Superset provisions this account with the `Alpha` and `sql_lab` roles, not `Admin`. Self-registration is disabled. The confidential client is in the **Homelab SSO** project and uses the exact callback `https://superset.lab.giobadillo.dev/oauth-authorized/zitadel`, authorization code flow, and PKCE S256. Credentials and the allowed subject are stored in `zitadel.sops.yaml`.
+
+For a ZITADEL outage or administrative work, use [Local administrator sign-in](https://superset.lab.giobadillo.dev/login/local/) as `homelab-admin`. The initial password is stored in `~/.config/homelab/superset-admin-password` (`0600`) on the administration workstation. The local form does not contact ZITADEL. When moving LAN ingress, update the ZITADEL HTTPS egress IP in `network.yaml`.
 
 ## Victoria data in Superset
 
@@ -15,11 +20,11 @@ The first successful fetch seeds up to 24 hours of history. Subsequent runs over
 
 ## Deployment and recovery
 
-The custom image adds a pinned PostgreSQL driver to the official Superset image. Argo CD deploys the manifests; Zima must have the image imported into K3s before syncing. Build and load it from a checkout on Zima:
+The custom image adds the pinned PostgreSQL driver and OIDC dependencies to the official Superset image. Argo CD deploys the manifests; Zima must have the image imported into K3s before syncing. Build and load it from a checkout on Zima:
 
 ```bash
-sudo docker build -t localhost/homelab/superset:6.1.0-pg29 services/superset
-sudo docker save localhost/homelab/superset:6.1.0-pg29 \
+sudo docker build -t localhost/homelab/superset:6.1.0-oidc1 services/superset
+sudo docker save localhost/homelab/superset:6.1.0-oidc1 \
   | sudo /usr/local/bin/k3s ctr --namespace k8s.io images import -
 ```
 

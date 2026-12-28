@@ -35,8 +35,10 @@ spec:
         seccompProfile: {type: RuntimeDefault}
       initContainers:
         - name: bootstrap
-          image: localhost/homelab/superset:6.1.0-pg29
+          image: localhost/homelab/superset:6.1.0-oidc1
           imagePullPolicy: Never
+          envFrom:
+            - secretRef: {name: superset-zitadel}
           command: [/bin/sh, -ec]
           args:
             - |
@@ -67,8 +69,10 @@ spec:
             - {name: tmp, mountPath: /tmp}
       containers:
         - name: superset
-          image: localhost/homelab/superset:6.1.0-pg29
+          image: localhost/homelab/superset:6.1.0-oidc1
           imagePullPolicy: Never
+          envFrom:
+            - secretRef: {name: superset-zitadel}
           env:
             - {name: SUPERSET_CONFIG_PATH, value: /etc/superset/superset_config.py}
             - {name: SUPERSET_HOME, value: /tmp}

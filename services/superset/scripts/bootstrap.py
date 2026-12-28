@@ -1,4 +1,5 @@
 import os
+import secrets
 
 from sqlalchemy.engine import URL
 from superset import app, db
@@ -23,6 +24,20 @@ with application.app_context():
         )
         if not admin:
             raise RuntimeError("Could not create the initial administrator")
+
+    # Provision exactly one SSO user without enabling public self-registration.
+    sso_username = application.config["ZITADEL_SUPERSET_USERNAME"]
+    if security.find_user(username=sso_username) is None:
+        sso_user = security.add_user(
+            username=sso_username,
+            first_name="Giovanny",
+            last_name="Badillo",
+            email="giovanny@lab.giobadillo.dev",
+            role=[security.find_role("Alpha"), security.find_role("sql_lab")],
+            password=secrets.token_urlsafe(32),
+        )
+        if not sso_user:
+            raise RuntimeError("Could not provision the approved ZITADEL user")
 
     sources = (
         ("VictoriaMetrics (SQL mirror)", "victoria_metrics", "node_metrics"),
