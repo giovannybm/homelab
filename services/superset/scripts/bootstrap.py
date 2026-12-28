@@ -2,12 +2,15 @@ import os
 
 from sqlalchemy.engine import URL
 from superset import app, db
-from superset.connectors.sqla.models import SqlaTable
-from superset.models.core import Database
 
 
-with app.create_app().app_context() as ctx:
-    security = ctx.app.appbuilder.sm
+application = app.create_app()
+with application.app_context():
+    # Superset initializes its encrypted ORM fields in create_app().
+    from superset.connectors.sqla.models import SqlaTable
+    from superset.models.core import Database
+
+    security = application.appbuilder.sm
     admin = security.find_user(username="homelab-admin")
     if admin is None:
         admin = security.add_user(
