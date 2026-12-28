@@ -1,0 +1,100 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: superset
+spec:
+  selector: {app: superset}
+  ports:
+    - {name: http, port: 8088}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: superset
+  annotations:
+    argocd.argoproj.io/sync-wave: '1'
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector:
+    matchLabels: {app: superset}
+  template:
+    metadata:
+      labels: {app: superset}
+    spec:
+      nodeSelector: {kubernetes.io/hostname: zima}
+      tolerations:
+        - {key: homelab.giobadillo.dev/staging, operator: Equal, value: 'true', effect: NoSchedule}
+      enableServiceLinks: false
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile: {type: RuntimeDefault}
+      initContainers:
+        - name: bootstrap
+          image: localhost/homelab/superset:6.1.0-pg29
+          imagePullPolicy: Never
+          command: [/bin/sh, -ec]
+          args:
+            - |
+              superset db upgrade
+              superset init
+              python /etc/superset/bootstrap.py
+          env:
+            - {name: SUPERSET_CONFIG_PATH, value: /etc/superset/superset_config.py}
+            - {name: SUPERSET_HOME, value: /tmp}
+            - {name: HOME, value: /tmp}
+            - name: SUPERSET_SECRET_KEY
+              valueFrom: {secretKeyRef: {name: superset-credentials, key: SUPERSET_SECRET_KEY}}
+            - name: META_PASSWORD
+              valueFrom: {secretKeyRef: {name: superset-credentials, key: META_PASSWORD}}
+            - name: ADMIN_PASSWORD
+              valueFrom: {secretKeyRef: {name: superset-credentials, key: ADMIN_PASSWORD}}
+            - name: READER_PASSWORD
+              valueFrom: {secretKeyRef: {name: superset-credentials, key: READER_PASSWORD}}
+          resources:
+            requests: {cpu: 150m, memory: 320Mi}
+            limits: {memory: 1Gi}
+          securityContext: &appSecurity
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          volumeMounts: &appMounts
+            - {name: config, mountPath: /etc/superset, readOnly: true}
+            - {name: tmp, mountPath: /tmp}
+      containers:
+        - name: superset
+          image: localhost/homelab/superset:6.1.0-pg29
+          imagePullPolicy: Never
+          env:
+            - {name: SUPERSET_CONFIG_PATH, value: /etc/superset/superset_config.py}
+            - {name: SUPERSET_HOME, value: /tmp}
+            - {name: HOME, value: /tmp}
+            - {name: SERVER_THREADS_AMOUNT, value: '4'}
+            - {name: SERVER_WORKER_AMOUNT, value: '1'}
+            - name: SUPERSET_SECRET_KEY
+              valueFrom: {secretKeyRef: {name: superset-credentials, key: SUPERSET_SECRET_KEY}}
+            - name: META_PASSWORD
+              valueFrom: {secretKeyRef: {name: superset-credentials, key: META_PASSWORD}}
+          ports:
+            - {name: http, containerPort: 8088}
+          startupProbe:
+            httpGet: {path: /health, port: http}
+            periodSeconds: 5
+            failureThreshold: 60
+          readinessProbe:
+            httpGet: {path: /health, port: http}
+            periodSeconds: 10
+          resources:
+            requests: {cpu: 150m, memory: 384Mi}
+            limits: {memory: 1Gi}
+          securityContext: *appSecurity
+          volumeMounts: *appMounts
+      volumes:
+        - name: config
+          configMap: {name: superset-scripts}
+        - name: tmp
+          emptyDir: {sizeLimit: 128Mi}

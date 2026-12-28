@@ -16,6 +16,7 @@ resources:
   - telemetry-victoria.yaml
   - telemetry-victorialogs.yaml
   - telemetry-logs-relay.yaml
+  - telemetry-superset.yaml
 configMapGenerator:
   - name: telemetry-victoria-scrape
     files:

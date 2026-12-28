@@ -1,0 +1,48 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: homelab-superset
+  namespace: argocd
+spec:
+  description: Apache Superset and the read-only Victoria SQL mirrors on Zima
+  sourceRepos:
+    - https://github.com/giovannybm/homelab.git
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: superset
+  clusterResourceWhitelist:
+    - {group: '', kind: PersistentVolume}
+  namespaceResourceWhitelist:
+    - {group: '', kind: ConfigMap}
+    - {group: '', kind: PersistentVolumeClaim}
+    - {group: '', kind: Secret}
+    - {group: '', kind: Service}
+    - {group: apps, kind: Deployment}
+    - {group: batch, kind: CronJob}
+    - {group: networking.k8s.io, kind: NetworkPolicy}
+    - {group: traefik.io, kind: IngressRoute}
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: superset
+  namespace: argocd
+spec:
+  project: homelab-superset
+  source:
+    repoURL: https://github.com/giovannybm/homelab.git
+    targetRevision: main
+    path: services/superset
+    plugin:
+      name: homelab-sops-v1
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: superset
+  syncPolicy:
+    automated:
+      enabled: true
+      prune: false
+      selfHeal: true
+    syncOptions:
+      - ServerSideApply=true
+      - FailOnSharedResource=true

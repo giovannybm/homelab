@@ -1,0 +1,33 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: victoriametrics-allow-superset-mirror
+spec:
+  podSelector:
+    matchLabels: {app: telemetry-victoria}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: superset}
+          podSelector:
+            matchLabels: {app: superset-victoria-mirror}
+      ports:
+        - {protocol: TCP, port: 8428}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: victorialogs-allow-superset-mirror
+spec:
+  podSelector:
+    matchLabels: {app: telemetry-victorialogs}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: superset}
+          podSelector:
+            matchLabels: {app: superset-victoria-mirror}
+      ports:
+        - {protocol: TCP, port: 9428}

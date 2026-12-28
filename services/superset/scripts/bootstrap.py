@@ -1,0 +1,55 @@
+import os
+
+from sqlalchemy.engine import URL
+from superset import app, db
+from superset.connectors.sqla.models import SqlaTable
+from superset.models.core import Database
+
+
+with app.create_app().app_context() as ctx:
+    security = ctx.app.appbuilder.sm
+    admin = security.find_user(username="homelab-admin")
+    if admin is None:
+        admin = security.add_user(
+            username="homelab-admin",
+            first_name="Homelab",
+            last_name="Admin",
+            email="admin@superset.lab.giobadillo.dev",
+            role=security.find_role("Admin"),
+            password=os.environ["ADMIN_PASSWORD"],
+        )
+        if not admin:
+            raise RuntimeError("Could not create the initial administrator")
+
+    sources = (
+        ("VictoriaMetrics (SQL mirror)", "victoria_metrics", "node_metrics"),
+        ("VictoriaLogs (SQL mirror)", "victoria_logs", "log_counts"),
+    )
+    for display, database_name, table_name in sources:
+        connection = db.session.query(Database).filter_by(database_name=display).one_or_none()
+        if connection is None:
+            connection = Database(database_name=display)
+            db.session.add(connection)
+        uri = URL.create(
+            "postgresql+psycopg2",
+            username="telemetry_reader",
+            password=os.environ["READER_PASSWORD"],
+            host="postgres",
+            database=database_name,
+        )
+        connection.set_sqlalchemy_uri(uri.render_as_string(hide_password=False))
+        connection.expose_in_sqllab = True
+        connection.allow_dml = False
+        connection.allow_ctas = False
+        connection.allow_cvas = False
+        db.session.commit()
+        if not db.session.query(SqlaTable).filter_by(
+            database_id=connection.id, schema="public", table_name=table_name
+        ).first():
+            dataset = SqlaTable(table_name=table_name, schema="public", database=connection)
+            dataset.fetch_metadata()
+            dataset.main_dttm_col = "sample_time"
+            dataset.owners = [admin]
+            db.session.add(dataset)
+            db.session.commit()
+    print("Initialized metadata, administrator, and two read-only Victoria datasets.")

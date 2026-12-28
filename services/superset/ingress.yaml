@@ -1,0 +1,15 @@
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: superset
+  annotations:
+    argocd.argoproj.io/sync-wave: '2'
+spec:
+  entryPoints: [websecure]
+  routes:
+    - match: Host(`superset.lab.giobadillo.dev`)
+      kind: Rule
+      services:
+        - {name: superset, port: 8088}
+  tls:
+    secretName: superset-ingress-tls

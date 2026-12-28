@@ -1,0 +1,51 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: victoria-mirror
+  annotations:
+    argocd.argoproj.io/sync-wave: '1'
+spec:
+  schedule: '*/5 * * * *'
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 120
+  successfulJobsHistoryLimit: 2
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 140
+      template:
+        metadata:
+          labels: {app: superset-victoria-mirror}
+        spec:
+          restartPolicy: Never
+          nodeSelector: {kubernetes.io/hostname: zima}
+          tolerations:
+            - {key: homelab.giobadillo.dev/staging, operator: Equal, value: 'true', effect: NoSchedule}
+          automountServiceAccountToken: false
+          enableServiceLinks: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            runAsGroup: 1000
+            seccompProfile: {type: RuntimeDefault}
+          containers:
+            - name: mirror
+              image: localhost/homelab/superset:6.1.0-pg29
+              imagePullPolicy: Never
+              command: [python, -u, /etc/superset/mirror.py]
+              env:
+                - name: WRITER_PASSWORD
+                  valueFrom: {secretKeyRef: {name: superset-credentials, key: WRITER_PASSWORD}}
+              resources:
+                requests: {cpu: 25m, memory: 32Mi}
+                limits: {memory: 192Mi}
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities: {drop: [ALL]}
+              volumeMounts:
+                - {name: scripts, mountPath: /etc/superset, readOnly: true}
+          volumes:
+            - name: scripts
+              configMap: {name: superset-scripts}
