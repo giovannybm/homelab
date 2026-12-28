@@ -37,8 +37,6 @@ spec:
         - name: bootstrap
           image: localhost/homelab/superset:6.1.0-oidc1
           imagePullPolicy: Never
-          envFrom:
-            - secretRef: {name: superset-zitadel}
           command: [/bin/sh, -ec]
           args:
             - |
@@ -46,6 +44,15 @@ spec:
               superset init
               python /etc/superset/bootstrap.py
           env:
+            - &oidcClientId
+              name: ZITADEL_CLIENT_ID
+              valueFrom: {secretKeyRef: {name: superset-credentials, key: ZITADEL_CLIENT_ID}}
+            - &oidcClientSecret
+              name: ZITADEL_CLIENT_SECRET
+              valueFrom: {secretKeyRef: {name: superset-credentials, key: ZITADEL_CLIENT_SECRET}}
+            - &oidcSubject
+              name: ZITADEL_SUBJECT
+              valueFrom: {secretKeyRef: {name: superset-credentials, key: ZITADEL_SUBJECT}}
             - {name: SUPERSET_CONFIG_PATH, value: /etc/superset/superset_config.py}
             - {name: SUPERSET_HOME, value: /tmp}
             - {name: HOME, value: /tmp}
@@ -71,9 +78,10 @@ spec:
         - name: superset
           image: localhost/homelab/superset:6.1.0-oidc1
           imagePullPolicy: Never
-          envFrom:
-            - secretRef: {name: superset-zitadel}
           env:
+            - *oidcClientId
+            - *oidcClientSecret
+            - *oidcSubject
             - {name: SUPERSET_CONFIG_PATH, value: /etc/superset/superset_config.py}
             - {name: SUPERSET_HOME, value: /tmp}
             - {name: HOME, value: /tmp}

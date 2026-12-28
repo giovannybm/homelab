@@ -3,7 +3,7 @@
 [Superset](https://superset.lab.giobadillo.dev/) is exposed on the LAN through Traefik. It runs on Zima with PostgreSQL 17 on the RAID.
 ## Sign-in
 
-Select **ZITADEL** on the Superset login page. Access is restricted to the exact ZITADEL subject of `giovanny@lab.giobadillo.dev`; Superset provisions this account with the `Alpha` and `sql_lab` roles, not `Admin`. Self-registration is disabled. The confidential client is in the **Homelab SSO** project and uses the exact callback `https://superset.lab.giobadillo.dev/oauth-authorized/zitadel`, authorization code flow, and PKCE S256. Credentials and the allowed subject are stored in `zitadel.sops.yaml`.
+Select **ZITADEL** on the Superset login page. Access is restricted to the exact ZITADEL subject of `giovanny@lab.giobadillo.dev`; Superset provisions this account with the `Alpha` and `sql_lab` roles, not `Admin`. Self-registration is disabled. The confidential client is in the **Homelab SSO** project and uses the exact callback `https://superset.lab.giobadillo.dev/oauth-authorized/zitadel`, authorization code flow, and PKCE S256. Credentials and the allowed subject are stored in `credentials.sops.yaml`.
 
 For a ZITADEL outage or administrative work, use [Local administrator sign-in](https://superset.lab.giobadillo.dev/login/local/) as `homelab-admin`. The initial password is stored in `~/.config/homelab/superset-admin-password` (`0600`) on the administration workstation. The local form does not contact ZITADEL. When moving LAN ingress, update the ZITADEL HTTPS egress IP in `network.yaml`.
 
