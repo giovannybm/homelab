@@ -6,6 +6,7 @@ import os
 import time
 from contextlib import closing
 from datetime import datetime, timezone
+from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
@@ -20,9 +21,25 @@ METRICS = {
 }
 
 
+def retry_connection(action, errors):
+    # K3s policies may take a few seconds to recognize a newly scheduled job pod.
+    for delay in (2, 4, 8, None):
+        try:
+            return action()
+        except HTTPError:
+            raise
+        except errors:
+            if delay is None:
+                raise
+            time.sleep(delay)
+
+
 def query(url, params):
-    with urlopen(Request(url, data=urlencode(params).encode()), timeout=20) as response:
-        document = json.load(response)
+    def request():
+        with urlopen(Request(url, data=urlencode(params).encode()), timeout=15) as response:
+            return json.load(response)
+
+    document = retry_connection(request, (URLError, TimeoutError))
     if document.get("status") != "success":
         raise RuntimeError(f"Query failed at {url}")
     return document["data"]["result"]
@@ -33,11 +50,11 @@ def stamp(t):
 
 
 def connect(database):
-    return closing(psycopg2.connect(
+    return closing(retry_connection(lambda: psycopg2.connect(
         host="postgres", dbname=database, user="telemetry_writer",
-        password=os.environ["WRITER_PASSWORD"], connect_timeout=6,
+        password=os.environ["WRITER_PASSWORD"], connect_timeout=5,
         options="-c statement_timeout=30000",
-    ))
+    ), (psycopg2.OperationalError,)))
 
 
 def window(cursor, table, end):
