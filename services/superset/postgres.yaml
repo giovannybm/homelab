@@ -60,4 +60,4 @@ spec:
         - name: data
           persistentVolumeClaim: {claimName: superset-zima-postgres}
         - name: scripts
-          configMap: {name: superset-scripts, defaultMode: 0555}
+          configMap: {name: superset-postgres-init, defaultMode: 0555}

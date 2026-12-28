@@ -9,9 +9,11 @@ resources:
   - network.yaml
   - ingress.yaml
 configMapGenerator:
-  - name: superset-scripts
+  - name: superset-postgres-init
     files:
       - scripts/init-postgres.sh
+  - name: superset-scripts
+    files:
       - scripts/superset_config.py
       - scripts/bootstrap.py
       - scripts/mirror.py
