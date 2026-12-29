@@ -60,6 +60,6 @@ Do not open or forward these LAN ports on the WAN. UDP doesn't encrypt traffic o
 
 ## DNS monitoring
 
-VictoriaMetrics scrapes Prometheus metrics from `http://172.10.0.2:9153/metrics` every 30 seconds (`job="coredns-external"`). The external CoreDNS dashboard uses that data source for its metrics panels and VictoriaLogs for its audit panels.
+VictoriaMetrics scrapes Prometheus metrics from `http://172.10.0.2:9153/metrics` every 30 seconds (`job="coredns-external"`). The external CoreDNS dashboard uses VictoriaMetrics for live rates and selected-range totals (requests, response codes, and blocks), independently of audit log delivery. Blocked requests can also appear in the response-code totals. VictoriaLogs is used only for unique client IPs, rankings by domain and client IP, and the latest 100 audit events. Those panels are limited to available audit logs and may cover a shorter history than the traffic totals.
 
 The Technitium log integration has been retired. Its Grafana dashboard and data source were removed, along with dedicated LAN access to PostgreSQL. The historical database, recovery credentials, and PVC were retained. PostgreSQL still uses `monitoring/postgres-lan-tls` for TLS.

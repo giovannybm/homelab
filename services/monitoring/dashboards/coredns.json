@@ -1,10 +1,10 @@
 {
   "uid": "homelab-coredns",
   "title": "External CoreDNS: DNS activity",
-  "description": "CoreDNS health and live rates from VictoriaMetrics, with traffic counts and rankings for the selected time range from VictoriaLogs.",
+  "description": "CoreDNS health, rates, and traffic totals from VictoriaMetrics. Client IPs, domain rankings, and recent queries use VictoriaLogs.",
   "tags": ["homelab", "dns", "coredns"],
   "schemaVersion": 39,
-  "version": 7,
+  "version": 8,
   "editable": false,
   "refresh": "30s",
   "time": {"from": "now-1h", "to": "now"},
@@ -164,109 +164,70 @@
     {
       "id": 100,
       "type": "row",
-      "title": "Traffic overview · selected time range",
+      "title": "Traffic metrics · selected time range",
       "gridPos": {"x": 0, "y": 26, "w": 24, "h": 1},
       "collapsed": false
     },
     {
       "id": 1,
-      "title": "Logged queries",
-      "description": "Counts CoreDNS audit events, not the Prometheus request counter.",
+      "title": "Total queries",
+      "description": "Estimated request count over the selected range, independent of audit log delivery.",
       "type": "stat",
-      "gridPos": {"x": 0, "y": 27, "w": 4, "h": 4},
-      "datasource": {"type": "victoriametrics-logs-datasource", "uid": "homelab-victorialogs"},
-      "fieldConfig": {"defaults": {"unit": "short", "color": {"mode": "fixed", "fixedColor": "blue"}}},
+      "gridPos": {"x": 0, "y": 27, "w": 5, "h": 4},
+      "datasource": {"type": "prometheus", "uid": "homelab-prometheus"},
+      "fieldConfig": {"defaults": {"unit": "short", "decimals": 0, "color": {"mode": "fixed", "fixedColor": "blue"}}},
       "options": {"graphMode": "none"},
-      "targets": [{"refId": "A", "expr": "event:=\"dns_query\" | stats count() as total", "queryType": "stats", "editorMode": "code"}]
+      "targets": [{"refId": "A", "expr": "round(sum(increase(coredns_dns_requests_total{job=\"coredns-external\"}[$__range])))", "instant": true, "range": false}]
     },
     {
       "id": 2,
       "title": "NOERROR",
+      "description": "Responses with RCODE NOERROR over the selected range; this can include empty answers.",
       "type": "stat",
-      "gridPos": {"x": 4, "y": 27, "w": 4, "h": 4},
-      "datasource": {"type": "victoriametrics-logs-datasource", "uid": "homelab-victorialogs"},
-      "fieldConfig": {"defaults": {"unit": "short", "color": {"mode": "fixed", "fixedColor": "green"}}},
+      "gridPos": {"x": 5, "y": 27, "w": 5, "h": 4},
+      "datasource": {"type": "prometheus", "uid": "homelab-prometheus"},
+      "fieldConfig": {"defaults": {"unit": "short", "decimals": 0, "color": {"mode": "fixed", "fixedColor": "green"}}},
       "options": {"graphMode": "none"},
-      "targets": [{"refId": "A", "expr": "event:=\"dns_query\" | stats count() if (rcode:=\"NOERROR\") as total", "queryType": "stats", "editorMode": "code"}]
+      "targets": [{"refId": "A", "expr": "round(sum(increase(coredns_dns_responses_total{job=\"coredns-external\",rcode=\"NOERROR\"}[$__range])) or (0 * sum(increase(coredns_dns_responses_total{job=\"coredns-external\"}[$__range]))))", "instant": true, "range": false}]
     },
     {
       "id": 3,
       "title": "NXDOMAIN",
       "description": "Includes nonexistent domains and blocked queries that returned NXDOMAIN.",
       "type": "stat",
-      "gridPos": {"x": 8, "y": 27, "w": 4, "h": 4},
-      "datasource": {"type": "victoriametrics-logs-datasource", "uid": "homelab-victorialogs"},
-      "fieldConfig": {"defaults": {"unit": "short", "color": {"mode": "fixed", "fixedColor": "yellow"}}},
+      "gridPos": {"x": 10, "y": 27, "w": 5, "h": 4},
+      "datasource": {"type": "prometheus", "uid": "homelab-prometheus"},
+      "fieldConfig": {"defaults": {"unit": "short", "decimals": 0, "color": {"mode": "fixed", "fixedColor": "yellow"}}},
       "options": {"graphMode": "none"},
-      "targets": [{"refId": "A", "expr": "event:=\"dns_query\" | stats count() if (rcode:=\"NXDOMAIN\") as total", "queryType": "stats", "editorMode": "code"}]
+      "targets": [{"refId": "A", "expr": "round(sum(increase(coredns_dns_responses_total{job=\"coredns-external\",rcode=\"NXDOMAIN\"}[$__range])) or (0 * sum(increase(coredns_dns_responses_total{job=\"coredns-external\"}[$__range]))))", "instant": true, "range": false}]
     },
     {
       "id": 4,
       "title": "SERVFAIL",
+      "description": "Server failure responses over the selected range. An absent response code shows zero only when response counter data exists.",
       "type": "stat",
-      "gridPos": {"x": 12, "y": 27, "w": 4, "h": 4},
-      "datasource": {"type": "victoriametrics-logs-datasource", "uid": "homelab-victorialogs"},
-      "fieldConfig": {"defaults": {"unit": "short", "color": {"mode": "fixed", "fixedColor": "orange"}}},
+      "gridPos": {"x": 15, "y": 27, "w": 4, "h": 4},
+      "datasource": {"type": "prometheus", "uid": "homelab-prometheus"},
+      "fieldConfig": {"defaults": {"unit": "short", "decimals": 0, "color": {"mode": "fixed", "fixedColor": "orange"}}},
       "options": {"graphMode": "none"},
-      "targets": [{"refId": "A", "expr": "event:=\"dns_query\" | stats count() if (rcode:=\"SERVFAIL\") as total", "queryType": "stats", "editorMode": "code"}]
+      "targets": [{"refId": "A", "expr": "round(sum(increase(coredns_dns_responses_total{job=\"coredns-external\",rcode=\"SERVFAIL\"}[$__range])) or (0 * sum(increase(coredns_dns_responses_total{job=\"coredns-external\"}[$__range]))))", "instant": true, "range": false}]
     },
     {
       "id": 5,
       "title": "Blocked queries",
-      "description": "Counts logged policy blocks. This can overlap the response-code counts.",
+      "description": "Estimated dnsaudit policy blocks over the selected range. This can overlap the response-code counts.",
       "type": "stat",
-      "gridPos": {"x": 16, "y": 27, "w": 4, "h": 4},
-      "datasource": {"type": "victoriametrics-logs-datasource", "uid": "homelab-victorialogs"},
-      "fieldConfig": {"defaults": {"unit": "short", "color": {"mode": "fixed", "fixedColor": "red"}}},
+      "gridPos": {"x": 19, "y": 27, "w": 5, "h": 4},
+      "datasource": {"type": "prometheus", "uid": "homelab-prometheus"},
+      "fieldConfig": {"defaults": {"unit": "short", "decimals": 0, "color": {"mode": "fixed", "fixedColor": "red"}}},
       "options": {"graphMode": "none"},
-      "targets": [{"refId": "A", "expr": "event:=\"dns_query\" | stats count() if (decision:=\"blocked\") as total", "queryType": "stats", "editorMode": "code"}]
-    },
-    {
-      "id": 23,
-      "title": "Unique client IPs",
-      "description": "Distinct source IPs in the audit logs, not necessarily distinct devices or users.",
-      "type": "stat",
-      "gridPos": {"x": 20, "y": 27, "w": 4, "h": 4},
-      "datasource": {"type": "victoriametrics-logs-datasource", "uid": "homelab-victorialogs"},
-      "fieldConfig": {"defaults": {"unit": "short", "color": {"mode": "fixed", "fixedColor": "purple"}}},
-      "options": {"graphMode": "none"},
-      "targets": [{"refId": "A", "expr": "event:=\"dns_query\" client_ip:* | stats count_uniq(client_ip) as clients", "queryType": "stats", "editorMode": "code"}]
-    },
-    {
-      "id": 6,
-      "title": "Top 10 resolved domains (NOERROR)",
-      "type": "bargauge",
-      "gridPos": {"x": 0, "y": 31, "w": 8, "h": 10},
-      "datasource": {"type": "victoriametrics-logs-datasource", "uid": "homelab-victorialogs"},
-      "fieldConfig": {"defaults": {"unit": "short", "min": 0, "color": {"mode": "fixed", "fixedColor": "green"}}},
-      "options": {"orientation": "horizontal", "displayMode": "gradient", "valueMode": "color", "showUnfilled": true, "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}},
-      "targets": [{"refId": "A", "expr": "event:=\"dns_query\" AND decision:=\"passed\" AND rcode:=\"NOERROR\" | stats by (_msg) count() as queries | sort by (queries) desc | limit 10", "queryType": "stats", "editorMode": "code", "legendFormat": "{{_msg}}"}]
-    },
-    {
-      "id": 7,
-      "title": "Top 10 blocked domains",
-      "type": "bargauge",
-      "gridPos": {"x": 8, "y": 31, "w": 8, "h": 10},
-      "datasource": {"type": "victoriametrics-logs-datasource", "uid": "homelab-victorialogs"},
-      "fieldConfig": {"defaults": {"unit": "short", "min": 0, "color": {"mode": "fixed", "fixedColor": "red"}}},
-      "options": {"orientation": "horizontal", "displayMode": "gradient", "valueMode": "color", "showUnfilled": true, "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}},
-      "targets": [{"refId": "A", "expr": "event:=\"dns_query\" AND decision:=\"blocked\" | stats by (_msg) count() as queries | sort by (queries) desc | limit 10", "queryType": "stats", "editorMode": "code", "legendFormat": "{{_msg}}"}]
-    },
-    {
-      "id": 24,
-      "title": "Top 10 client IPs by queries",
-      "type": "bargauge",
-      "gridPos": {"x": 16, "y": 31, "w": 8, "h": 10},
-      "datasource": {"type": "victoriametrics-logs-datasource", "uid": "homelab-victorialogs"},
-      "fieldConfig": {"defaults": {"unit": "short", "min": 0, "color": {"mode": "fixed", "fixedColor": "purple"}}},
-      "options": {"orientation": "horizontal", "displayMode": "gradient", "valueMode": "color", "showUnfilled": true, "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}},
-      "targets": [{"refId": "A", "expr": "event:=\"dns_query\" client_ip:* | stats by (client_ip) count() as queries | sort by (queries) desc | limit 10", "queryType": "stats", "editorMode": "code", "legendFormat": "{{client_ip}}"}]
+      "targets": [{"refId": "A", "expr": "round(sum(increase(coredns_dnsaudit_blocked_queries_total{job=\"coredns-external\"}[$__range])))", "instant": true, "range": false}]
     },
     {
       "id": 25,
       "title": "Query types over time",
       "type": "timeseries",
-      "gridPos": {"x": 0, "y": 41, "w": 16, "h": 8},
+      "gridPos": {"x": 0, "y": 31, "w": 16, "h": 8},
       "datasource": {"type": "prometheus", "uid": "homelab-prometheus"},
       "fieldConfig": {"defaults": {"unit": "reqps", "min": 0}},
       "targets": [{"refId": "A", "expr": "sum by (type) (rate(coredns_dns_requests_total{job=\"coredns-external\"}[$__rate_interval]))", "legendFormat": "{{type}}"}]
@@ -276,39 +237,65 @@
       "title": "Queries by transport",
       "description": "Estimated request counts from the CoreDNS counter over the selected range.",
       "type": "piechart",
-      "gridPos": {"x": 16, "y": 41, "w": 8, "h": 8},
+      "gridPos": {"x": 16, "y": 31, "w": 8, "h": 8},
       "datasource": {"type": "prometheus", "uid": "homelab-prometheus"},
       "fieldConfig": {"defaults": {"unit": "short", "decimals": 0}},
       "options": {"pieType": "donut", "displayLabels": ["name", "percent"], "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}},
       "targets": [{"refId": "A", "expr": "sum by (proto) (increase(coredns_dns_requests_total{job=\"coredns-external\"}[$__range])) > 0", "legendFormat": "{{proto}}", "instant": true, "range": false}]
     },
     {
-      "id": 8,
-      "title": "Total queries (metrics)",
-      "description": "Estimated request count over the selected time range, independent of audit log delivery.",
-      "type": "stat",
-      "gridPos": {"x": 0, "y": 49, "w": 12, "h": 4},
-      "datasource": {"type": "prometheus", "uid": "homelab-prometheus"},
-      "fieldConfig": {"defaults": {"unit": "short", "decimals": 0, "color": {"mode": "fixed", "fixedColor": "blue"}}},
-      "options": {"graphMode": "none"},
-      "targets": [{"refId": "A", "expr": "round(sum(increase(coredns_dns_requests_total{job=\"coredns-external\"}[$__range])))", "instant": true, "range": false}]
+      "id": 104,
+      "type": "row",
+      "title": "DNS audit logs · clients and domains",
+      "gridPos": {"x": 0, "y": 39, "w": 24, "h": 1},
+      "collapsed": false
     },
     {
-      "id": 9,
-      "title": "Blocked queries (metrics)",
-      "description": "Estimated dnsaudit block count over the selected time range, independent of audit log delivery.",
+      "id": 23,
+      "title": "Unique client IPs",
+      "description": "Distinct source IPs in the audit logs, not necessarily distinct devices or users.",
       "type": "stat",
-      "gridPos": {"x": 12, "y": 49, "w": 12, "h": 4},
-      "datasource": {"type": "prometheus", "uid": "homelab-prometheus"},
-      "fieldConfig": {"defaults": {"unit": "short", "decimals": 0, "color": {"mode": "fixed", "fixedColor": "red"}}},
+      "gridPos": {"x": 0, "y": 40, "w": 4, "h": 10},
+      "datasource": {"type": "victoriametrics-logs-datasource", "uid": "homelab-victorialogs"},
+      "fieldConfig": {"defaults": {"unit": "short", "color": {"mode": "fixed", "fixedColor": "purple"}}},
       "options": {"graphMode": "none"},
-      "targets": [{"refId": "A", "expr": "round(sum(increase(coredns_dnsaudit_blocked_queries_total{job=\"coredns-external\"}[$__range])))", "instant": true, "range": false}]
+      "targets": [{"refId": "A", "expr": "event:=\"dns_query\" client_ip:* | stats count_uniq(client_ip) as clients", "queryType": "stats", "editorMode": "code"}]
+    },
+    {
+      "id": 6,
+      "title": "Top 10 resolved domains (NOERROR)",
+      "type": "bargauge",
+      "gridPos": {"x": 4, "y": 40, "w": 7, "h": 10},
+      "datasource": {"type": "victoriametrics-logs-datasource", "uid": "homelab-victorialogs"},
+      "fieldConfig": {"defaults": {"unit": "short", "min": 0, "color": {"mode": "fixed", "fixedColor": "green"}}},
+      "options": {"orientation": "horizontal", "displayMode": "gradient", "valueMode": "color", "showUnfilled": true, "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}},
+      "targets": [{"refId": "A", "expr": "event:=\"dns_query\" AND decision:=\"passed\" AND rcode:=\"NOERROR\" | stats by (_msg) count() as queries | sort by (queries) desc | limit 10", "queryType": "stats", "editorMode": "code", "legendFormat": "{{_msg}}"}]
+    },
+    {
+      "id": 7,
+      "title": "Top 10 blocked domains",
+      "type": "bargauge",
+      "gridPos": {"x": 11, "y": 40, "w": 7, "h": 10},
+      "datasource": {"type": "victoriametrics-logs-datasource", "uid": "homelab-victorialogs"},
+      "fieldConfig": {"defaults": {"unit": "short", "min": 0, "color": {"mode": "fixed", "fixedColor": "red"}}},
+      "options": {"orientation": "horizontal", "displayMode": "gradient", "valueMode": "color", "showUnfilled": true, "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}},
+      "targets": [{"refId": "A", "expr": "event:=\"dns_query\" AND decision:=\"blocked\" | stats by (_msg) count() as queries | sort by (queries) desc | limit 10", "queryType": "stats", "editorMode": "code", "legendFormat": "{{_msg}}"}]
+    },
+    {
+      "id": 24,
+      "title": "Top 10 client IPs by queries",
+      "type": "bargauge",
+      "gridPos": {"x": 18, "y": 40, "w": 6, "h": 10},
+      "datasource": {"type": "victoriametrics-logs-datasource", "uid": "homelab-victorialogs"},
+      "fieldConfig": {"defaults": {"unit": "short", "min": 0, "color": {"mode": "fixed", "fixedColor": "purple"}}},
+      "options": {"orientation": "horizontal", "displayMode": "gradient", "valueMode": "color", "showUnfilled": true, "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}},
+      "targets": [{"refId": "A", "expr": "event:=\"dns_query\" client_ip:* | stats by (client_ip) count() as queries | sort by (queries) desc | limit 10", "queryType": "stats", "editorMode": "code", "legendFormat": "{{client_ip}}"}]
     },
     {
       "id": 103,
       "type": "row",
       "title": "Recent DNS queries",
-      "gridPos": {"x": 0, "y": 53, "w": 24, "h": 1},
+      "gridPos": {"x": 0, "y": 50, "w": 24, "h": 1},
       "collapsed": false
     },
     {
@@ -316,7 +303,7 @@
       "title": "Latest 100 DNS queries",
       "description": "Newest CoreDNS audit events within the selected time range, with one row per query.",
       "type": "table",
-      "gridPos": {"x": 0, "y": 54, "w": 24, "h": 13},
+      "gridPos": {"x": 0, "y": 51, "w": 24, "h": 13},
       "datasource": {"type": "victoriametrics-logs-datasource", "uid": "homelab-victorialogs"},
       "options": {"showHeader": true, "sortBy": [{"displayName": "Time", "desc": true}]},
       "transformations": [
